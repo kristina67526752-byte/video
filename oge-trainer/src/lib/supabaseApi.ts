@@ -38,6 +38,7 @@ function humanError(message: string): string {
   if (/already registered|already been registered/i.test(message)) return 'Такой пользователь уже зарегистрирован.';
   if (/Password should be at least/i.test(message)) return 'Пароль слишком короткий (минимум 6 символов).';
   if (/Email not confirmed/i.test(message)) return 'Email не подтверждён. Откройте письмо от Supabase или попросите преподавателя отключить подтверждение email.';
+  if (/failed to fetch|load failed|networkerror|abort/i.test(message)) return 'Нет связи с базой данных. Проверьте интернет и попробуйте ещё раз через минуту. Если ошибка повторяется — сообщите преподавателю.';
   if (/rate limit/i.test(message)) return 'Слишком много попыток. Подождите минуту и попробуйте снова.';
   return message;
 }
