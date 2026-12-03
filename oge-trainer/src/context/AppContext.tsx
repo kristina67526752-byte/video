@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Api, Attempt, Profile } from '../lib/types';
+import type { Api, Attempt, Profile, Subject } from '../lib/types';
 import { buildIndex, buildStates, type Index, type TaskState } from '../lib/progress';
 
 interface AppState {
@@ -12,6 +12,8 @@ interface AppState {
   states: Map<string, TaskState>;
   addAttempt(a: Attempt): void;
   refreshProfile(): Promise<void>;
+  subject: Subject;
+  setSubject(s: Subject): void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -22,6 +24,13 @@ export function AppProvider({ api, children }: { api: Api; children: ReactNode }
   const [index, setIndex] = useState<Index | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
+  const [subject, setSubjectState] = useState<Subject>(() => {
+    try { return localStorage.getItem('subject') === 'ru' ? 'ru' : 'en'; } catch { return 'en'; }
+  });
+  const setSubject = useCallback((v: Subject) => {
+    setSubjectState(v);
+    try { localStorage.setItem('subject', v); } catch { /* не страшно */ }
+  }, []);
 
   const refreshProfile = useCallback(async () => {
     try { setProfile(await api.getProfile()); } catch { setProfile(null); }
@@ -57,8 +66,8 @@ export function AppProvider({ api, children }: { api: Api; children: ReactNode }
   const addAttempt = useCallback((a: Attempt) => setAttempts((prev) => [...prev, a]), []);
   const states = useMemo(() => buildStates(attempts), [attempts]);
 
-  const value = useMemo<AppState>(() => ({ api, profile, authLoading, index, catalogError, attempts, states, addAttempt, refreshProfile }),
-    [api, profile, authLoading, index, catalogError, attempts, states, addAttempt, refreshProfile]);
+  const value = useMemo<AppState>(() => ({ api, profile, authLoading, index, catalogError, attempts, states, addAttempt, refreshProfile, subject, setSubject }),
+    [api, profile, authLoading, index, catalogError, attempts, states, addAttempt, refreshProfile, subject, setSubject]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

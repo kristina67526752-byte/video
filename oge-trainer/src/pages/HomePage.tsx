@@ -2,13 +2,16 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { countFor, pct } from '../lib/progress';
 import { Legend, ProgressBar } from '../components/ProgressBar';
+import { SUBJECTS, subjectOf } from '../lib/types';
 
 export default function HomePage() {
-  const { profile, index, states, attempts } = useApp();
+  const { profile, index, states, attempts, subject } = useApp();
   if (!index) return null;
-  const all = [...index.tasksById.values()];
+  const sections = index.sections.filter((s) => subjectOf(s.id) === subject);
+  const all = [...index.tasksById.values()].filter((t) => subjectOf(t.section_id) === subject);
   const total = countFor(all, states);
-  const last = attempts.length ? index.tasksById.get(attempts[attempts.length - 1].task_id) : undefined;
+  const mine = attempts.filter((a) => subjectOf(a.section_id) === subject);
+  const last = mine.length ? index.tasksById.get(mine[mine.length - 1].task_id) : undefined;
   const lastPassage = last?.passage_id ? index.passageById.get(last.passage_id) : undefined;
 
   return (
@@ -16,7 +19,7 @@ export default function HomePage() {
       <div className="hello">
         <div>
           <h1>Здравствуйте, {profile?.display_name.split(' ')[0]}!</h1>
-          <p className="muted">Выберите раздел или продолжите с того места, где остановились.</p>
+          <p className="muted">{SUBJECTS[subject].brand}: выберите раздел или продолжите с того места, где остановились.</p>
         </div>
         {lastPassage && <Link className="btn primary" to={`/p/${lastPassage.id}`}>Продолжить: {lastPassage.title}</Link>}
       </div>
@@ -33,7 +36,7 @@ export default function HomePage() {
       </div>
 
       <div className="grid sections">
-        {index.sections.map((s) => {
+        {sections.map((s) => {
           const c = countFor(index.tasksBySection.get(s.id) || [], states);
           const n = index.passagesBySection.get(s.id)?.length || 0;
           return (
@@ -41,10 +44,10 @@ export default function HomePage() {
               <div className="section-num">{s.title}</div>
               <h2>{s.subtitle}</h2>
               {s.kind === 'open' ? (
-                <p className="muted small">{n} заданий · без автопроверки: выполненное отправляйте преподавателю в личные сообщения</p>
+                <p className="muted small">{n} {subject === 'ru' ? 'текстов' : 'заданий'} · без автопроверки: выполненное отправляйте преподавателю в личные сообщения</p>
               ) : (
                 <>
-                  <p className="muted small">{n} {s.kind === 'matching' ? 'наборов текстов' : 'текстов'} · {c.total} заданий</p>
+                  <p className="muted small">{n} {s.kind === 'matching' ? 'наборов текстов' : subject === 'ru' && s.id !== 'ru-text' ? 'вариантов' : 'текстов'} · {c.total} заданий</p>
                   <ProgressBar c={c} />
                   <Legend c={c} />
                 </>

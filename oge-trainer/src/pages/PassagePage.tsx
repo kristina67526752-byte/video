@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { countFor } from '../lib/progress';
 import type { Passage, Section, Solution, Task } from '../lib/types';
+import { subjectOf } from '../lib/types';
+import Md from '../components/Md';
 import type { TaskState } from '../lib/progress';
 import TaskCard from '../components/TaskCard';
 import OpenTaskCard from '../components/OpenTaskCard';
@@ -33,6 +35,7 @@ function TextPanel({ section, passage, tasks, states, onGapClick }: {
       </div>
     );
   }
+  if (subjectOf(section.id) === 'ru') return <Md className="reading ru-text" text={passage.body} />;
   const paras = passage.body.split(/\n\s*\n/).filter(Boolean);
   if (section.kind === 'matching') {
     return (
@@ -53,7 +56,7 @@ function TextPanel({ section, passage, tasks, states, onGapClick }: {
 
 export default function PassagePage() {
   const { passageId } = useParams();
-  const { index, states, api } = useApp();
+  const { index, states, api, subject, setSubject } = useApp();
   const [solutions, setSolutions] = useState<Record<string, Solution>>({});
   const [focus, setFocus] = useState<string | null>(null);
   const passage = index?.passageById.get(passageId || '');
@@ -64,6 +67,7 @@ export default function PassagePage() {
   useEffect(() => {
     if (!passage) return;
     window.scrollTo(0, 0);
+    if (subjectOf(passage.section_id) !== subject) setSubject(subjectOf(passage.section_id));
     setTextOpen(section?.kind !== 'gap');
     void api.touch(passage.section_id, passage.id).catch(() => undefined);
     const attempted = tasks.filter((t) => states.has(t.id)).map((t) => t.id);
@@ -95,10 +99,19 @@ export default function PassagePage() {
         {section.kind !== 'open' && <div className="mini-progress"><ProgressBar c={c} thin /><Legend c={c} /></div>}
       </div>
 
-      {section.kind === 'open' ? (
+      {section.kind === 'open' || (subjectOf(section.id) === 'ru' && !passage.body) ? (
         <div className="open-wrap">
           {section.instruction && <p className="instruction">{section.instruction}</p>}
-          {tasks.map((t) => <OpenTaskCard key={t.id} task={t} />)}
+          {passage.body && (
+            <details className="card source-text" open>
+              <summary>Текст для сочинения</summary>
+              <TextPanel section={section} passage={passage} tasks={tasks} states={states} onGapClick={() => undefined} />
+            </details>
+          )}
+          {tasks.map((t) => (t.kind === 'open' ? <OpenTaskCard key={t.id} task={t} /> : (
+            <TaskCard key={t.id} task={t} state={states.get(t.id)} solution={solutions[t.id]} highlight={focus === t.id}
+              onSolution={(s) => setSolutions((p) => ({ ...p, [s.task_id]: s }))} />
+          )))}
           <div className="pager bottom">
             {prev ? <Link className="btn ghost" to={`/p/${prev.id}`}>← Предыдущее</Link> : <span />}
             {next ? <Link className="btn primary" to={`/p/${next.id}`}>Следующее →</Link> : <Link className="btn ghost" to={`/s/${section.id}`}>К списку</Link>}

@@ -1,17 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { countFor } from '../lib/progress';
 import { Legend, ProgressBar } from '../components/ProgressBar';
+import { subjectOf } from '../lib/types';
 
 type Filter = 'all' | 'new' | 'progress' | 'errors' | 'done';
 const FILTERS: [Filter, string][] = [['all', 'Все'], ['new', 'Не начатые'], ['progress', 'В процессе'], ['errors', 'С ошибками'], ['done', 'Выполненные']];
 
 export default function SectionPage() {
   const { sectionId } = useParams();
-  const { index, states } = useApp();
+  const { index, states, subject, setSubject } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const section = index?.sectionById.get(sectionId || '');
+  useEffect(() => { if (section && subjectOf(section.id) !== subject) setSubject(subjectOf(section.id)); }, [section, subject, setSubject]);
   if (!index || !section) return <div className="page"><p>Раздел не найден.</p></div>;
   const passages = index.passagesBySection.get(section.id) || [];
   const c = countFor(index.tasksBySection.get(section.id) || [], states);
@@ -53,7 +55,7 @@ export default function SectionPage() {
             </Link>
           );
         })}
-        {!items.length && <p className="muted">Нет текстов под этот фильтр.</p>}
+        {!items.length && <p className="muted">Ничего нет под этот фильтр.</p>}
       </div>
     </div>
   );

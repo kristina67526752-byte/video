@@ -1,11 +1,25 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { countFor, pct } from '../lib/progress';
 import { ProgressBar } from './ProgressBar';
+import { SUBJECTS, subjectOf, type Subject } from '../lib/types';
+
+export function SubjectSwitch() {
+  const { subject, setSubject } = useApp();
+  const nav = useNavigate();
+  const go = (v: Subject) => { if (v !== subject) { setSubject(v); nav('/'); } };
+  return (
+    <div className="subject-switch" role="tablist" aria-label="Предмет">
+      {(Object.keys(SUBJECTS) as Subject[]).map((k) => (
+        <button key={k} role="tab" aria-selected={subject === k} className={subject === k ? 'active' : ''} onClick={() => go(k)}>{SUBJECTS[k].name}</button>
+      ))}
+    </div>
+  );
+}
 
 export default function Layout() {
-  const { profile, api, index, states } = useApp();
+  const { profile, api, index, states, subject } = useApp();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   const teacher = profile?.role === 'teacher';
@@ -15,7 +29,8 @@ export default function Layout() {
     <div className="app">
       <header className="topbar">
         <button className="icon-btn menu-btn" onClick={() => setOpen(!open)} aria-label="Меню">☰</button>
-        <NavLink to="/" className="brand"><span className="brand-mark">En</span><span className="brand-text">ОГЭ · English</span></NavLink>
+        <NavLink to="/" className="brand"><span className="brand-mark">{SUBJECTS[subject].short}</span><span className="brand-text">{SUBJECTS[subject].brand}</span></NavLink>
+        <SubjectSwitch />
         <nav className="topnav">
           <NavLink to="/" end>Тренажёр</NavLink>
           <NavLink to="/stats">Мой прогресс</NavLink>
@@ -30,7 +45,7 @@ export default function Layout() {
       <div className={'shell' + (wide ? ' wide' : '')}>
         <aside className={'sidebar' + (open ? ' open' : '')} onClick={() => setOpen(false)}>
           <div className="side-title">Разделы</div>
-          {index?.sections.map((s) => {
+          {index?.sections.filter((s) => subjectOf(s.id) === subject).map((s) => {
             const c = countFor(index.tasksBySection.get(s.id) || [], states);
             return (
               <NavLink key={s.id} to={`/s/${s.id}`} className="side-item">

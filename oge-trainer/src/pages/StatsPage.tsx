@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { countFor, pct } from '../lib/progress';
 import type { Solution } from '../lib/types';
+import { SUBJECTS, subjectOf } from '../lib/types';
 import { ProgressBar, Legend } from '../components/ProgressBar';
 import { AttemptLog, SectionBreakdown, shortPrompt, taskLabel } from '../components/StatsBlocks';
 import Explanation from '../components/Explanation';
@@ -29,7 +30,7 @@ function TeacherCode() {
 }
 
 export default function StatsPage() {
-  const { index, states, attempts, api, profile } = useApp();
+  const { index, states, attempts, api, profile, subject } = useApp();
   const [tab, setTab] = useState<'errors' | 'log'>('errors');
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [solutions, setSolutions] = useState<Record<string, Solution>>({});
@@ -38,36 +39,37 @@ export default function StatsPage() {
   const errorTasks = useMemo(() => {
     if (!index) return [];
     return [...states.entries()].filter(([, s]) => s.attempts.some((a) => !a.is_correct))
-      .map(([id, s]) => ({ t: index.tasksById.get(id)!, s })).filter((x) => x.t)
+      .map(([id, s]) => ({ t: index.tasksById.get(id)!, s })).filter((x) => x.t && subjectOf(x.t.section_id) === subject)
       .sort((a, b) => b.s.attempts[b.s.attempts.length - 1].created_at.localeCompare(a.s.attempts[a.s.attempts.length - 1].created_at));
-  }, [index, states]);
+  }, [index, states, subject]);
 
   useEffect(() => {
     const need = errorTasks.map((x) => x.t.id).filter((id) => !solutions[id]);
     if (!need.length) return;
     api.getSolutions(need).then((list) => setSolutions((p) => { const n = { ...p }; list.forEach((s) => { n[s.task_id] = s; }); return n; })).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [errorTasks.length]);
+  }, [errorTasks.length, subject]);
 
   if (!index) return null;
-  const total = countFor([...index.tasksById.values()], states);
+  const total = countFor([...index.tasksById.values()].filter((t) => subjectOf(t.section_id) === subject), states);
+  const mine = attempts.filter((a) => subjectOf(a.section_id) === subject);
   const shown = errorTasks.filter((x) => !onlyOpen || x.s.status === 'wrong');
 
   return (
     <div className="page">
-      <h1>Мой прогресс</h1>
+      <h1>Мой прогресс <span className="muted">· {SUBJECTS[subject].name}</span></h1>
       <div className="card summary">
         <div className="summary-nums">
           <div><b>{pct(total.correct, total.total)}%</b><span>выполнено</span></div>
           <div><b>{total.correct}</b><span>заданий верно</span></div>
           <div><b className="bad-t">{total.wrong}</b><span>с ошибкой</span></div>
           <div><b>{pct(total.firstOk, total.attempted)}%</b><span>верно с 1-й попытки</span></div>
-          <div><b>{attempts.length}</b><span>всего попыток</span></div>
+          <div><b>{mine.length}</b><span>всего попыток</span></div>
         </div>
         <ProgressBar c={total} /><Legend c={total} />
       </div>
       <h2>По разделам</h2>
-      <div className="card"><SectionBreakdown index={index} states={states} /></div>
+      <div className="card"><SectionBreakdown index={index} states={states} subject={subject} /></div>
 
       <div className="tabs inline">
         <button className={tab === 'errors' ? 'active' : ''} onClick={() => setTab('errors')}>Разбор ошибок ({errorTasks.length})</button>
@@ -100,7 +102,7 @@ export default function StatsPage() {
           </div>
         </>
       )}
-      {tab === 'log' && <div className="card"><AttemptLog index={index} attempts={attempts} onlyErrors={false} sectionId="" linkTasks /></div>}
+      {tab === 'log' && <div className="card"><AttemptLog index={index} attempts={mine} onlyErrors={false} sectionId="" linkTasks /></div>}
       {profile?.role !== 'teacher' && <div style={{ marginTop: 32 }}><TeacherCode /></div>}
     </div>
   );

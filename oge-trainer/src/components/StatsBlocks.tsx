@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import type { Attempt, Task } from '../lib/types';
+import type { Attempt, Subject, Task } from '../lib/types';
+import { subjectOf } from '../lib/types';
 import { countFor, dateTime, formatAnswer, pct, type Index, type TaskState } from '../lib/progress';
 import { ProgressBar } from './ProgressBar';
 
@@ -11,15 +12,15 @@ export function taskLabel(index: Index, t: Task | undefined): string {
 
 export function shortPrompt(t: Task | undefined): string {
   if (!t) return '';
-  if (t.kind === 'matching') return 'Соответствие текстов A–F и вопросов';
-  const s = t.prompt.replace(/_____/g, '___');
+  if (t.kind === 'matching') return subjectOf(t.section_id) === 'ru' ? 'Соответствие пунктуационных правил и предложений' : 'Соответствие текстов A–F и вопросов';
+  const s = t.prompt.replace(/_____/g, '___').replace(/\*\*/g, '').replace(/\n/g, ' ');
   return s.length > 140 ? '…' + s.slice(-140) : s;
 }
 
-export function SectionBreakdown({ index, states }: { index: Index; states: Map<string, TaskState> }) {
+export function SectionBreakdown({ index, states, subject }: { index: Index; states: Map<string, TaskState>; subject?: Subject }) {
   return (
     <div className="breakdown">
-      {index.sections.filter((s) => s.kind !== 'open').map((s) => {
+      {index.sections.filter((s) => s.kind !== 'open' && (!subject || subjectOf(s.id) === subject)).map((s) => {
         const c = countFor(index.tasksBySection.get(s.id) || [], states);
         return (
           <div key={s.id} className="bd-row">

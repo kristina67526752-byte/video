@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { OpenOptions, Task } from '../lib/types';
+import Md from './Md';
 
 // Задания без автопроверки: письмо (35) и устная часть. Ученик выполняет задание и отправляет его преподавателю сам.
 const countWords = (s: string) => (s.trim().match(/[A-Za-zА-Яа-яЁё0-9’'-]+/g) || []).length;
@@ -33,7 +34,8 @@ function EmailTask({ task, opts }: { task: Task; opts: OpenOptions }) {
   const [text, setText] = useState(() => readDraft(task.id));
   const [copied, setCopied] = useState(false);
   const words = countWords(text);
-  const min = opts.minWords ?? 100, max = opts.maxWords ?? 120;
+  const essay = opts.mode === 'essay';
+  const min = opts.minWords ?? 100, max = opts.maxWords ?? (essay ? Infinity : 120);
   const tone = words === 0 ? '' : words < min ? 'warn' : words > max ? 'bad' : 'ok';
 
   useEffect(() => { saveDraft(task.id, text); }, [task.id, text]);
@@ -44,12 +46,13 @@ function EmailTask({ task, opts }: { task: Task; opts: OpenOptions }) {
 
   return (
     <>
-      <EmailPrompt text={task.prompt} />
-      <textarea className="letter" value={text} onChange={(e) => setText(e.target.value)} rows={12} spellCheck={false}
-        placeholder={'Dear …,\n\nThanks for your email! …\n\nBest wishes,\n…'} aria-label="Текст письма" />
+      {essay ? <Md className="open-prompt" text={task.prompt} /> : <EmailPrompt text={task.prompt} />}
+      <textarea className="letter" value={text} onChange={(e) => setText(e.target.value)} rows={essay ? 14 : 12} spellCheck={essay}
+        lang={essay ? 'ru' : 'en'} placeholder={essay ? 'Вступление с ответом на вопрос темы…\n\nПример 1 из текста…\n\nПример 2 из текста…\n\nВывод…' : 'Dear …,\n\nThanks for your email! …\n\nBest wishes,\n…'}
+        aria-label={essay ? 'Текст сочинения' : 'Текст письма'} />
       <div className="answer-row">
         <span className={'word-count ' + tone}>
-          Слов: <b>{words}</b> · нужно {min}–{max}
+          Слов: <b>{words}</b> · нужно {Number.isFinite(max) ? `${min}–${max}` : `не меньше ${min}`}
           {tone === 'warn' && ' — маловато'}
           {tone === 'bad' && ' — слишком много: лишнее не будет оцениваться'}
         </span>
@@ -115,7 +118,7 @@ export default function OpenTaskCard({ task }: { task: Task }) {
         <span className="num">{task.number}</span>
         <span className="status">без автопроверки</span>
       </div>
-      {opts.mode === 'email' ? <EmailTask task={task} opts={opts} /> : <SpeakingTask task={task} opts={opts} />}
+      {opts.mode === 'email' || opts.mode === 'essay' ? <EmailTask task={task} opts={opts} /> : <SpeakingTask task={task} opts={opts} />}
     </div>
   );
 }

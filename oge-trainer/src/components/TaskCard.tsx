@@ -3,7 +3,9 @@ import { useApp } from '../context/AppContext';
 import type { ChoiceOption, MatchingOptions, Solution, Task } from '../lib/types';
 import type { TaskState } from '../lib/progress';
 import { dateTime, formatAnswer } from '../lib/progress';
-import { normalizeAnswer } from '../lib/answers';
+import { isMulti, multiItems, normalizeAnswer, prepareAnswer, sortDigits } from '../lib/answers';
+import { subjectOf } from '../lib/types';
+import Md, { Inline } from './Md';
 import Explanation from './Explanation';
 
 interface Props { task: Task; state?: TaskState; solution?: Solution; onSolution(s: Solution): void; highlight?: boolean }
@@ -28,12 +30,15 @@ export default function TaskCard({ task, state, solution, onSolution, highlight 
   useEffect(() => { if (highlight) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [highlight]);
 
   const matching = task.kind === 'matching' ? (task.options as MatchingOptions) : null;
-  const choices = task.kind === 'choice' ? (task.options as ChoiceOption[]) : null;
+  const multi = isMulti(task);
+  const choices = task.kind === 'choice' && !multi ? (task.options as ChoiceOption[]) : null;
+  const items = multiItems(task);
+  const ru = subjectOf(task.section_id) === 'ru';
   const letters = matching?.letters ?? [];
   const mval = matching ? (value || '0'.repeat(letters.length)).padEnd(letters.length, '0') : '';
 
   // Для старых попыток подсветка ячеек соответствия считается по полученному разбору.
-  const items = result?.items.length ? result.items
+  const cells = result?.items.length ? result.items
     : matching && result && solution ? letters.map((_, i) => normalizeAnswer(solution.answers[0])[i] === mval[i]) : [];
 
   const checked = result !== null;
@@ -43,11 +48,12 @@ export default function TaskCard({ task, state, solution, onSolution, highlight 
     if (!canCheck) return;
     setBusy(true); setError(null);
     try {
-      const r = await api.checkAnswer(task.id, value);
+      const sent = prepareAnswer(task, value);
+      const r = await api.checkAnswer(task.id, sent);
       setResult({ correct: r.correct, items: r.items || [], score: r.score, max: r.max_score });
       onSolution({ task_id: task.id, answers: r.answers, explanation: r.explanation });
       setShowExpl(!r.correct);
-      addAttempt({ id: Date.now(), user_id: profile!.id, task_id: task.id, section_id: task.section_id, answer: value.trim(),
+      addAttempt({ id: Date.now(), user_id: profile!.id, task_id: task.id, section_id: task.section_id, answer: sent,
         is_correct: r.correct, score: r.score, max_score: r.max_score, created_at: new Date().toISOString() });
     } catch (e) {
       setError((e as Error).message);
@@ -74,10 +80,10 @@ export default function TaskCard({ task, state, solution, onSolution, highlight 
 
       {task.kind === 'text' && (
         <>
-          <p className="prompt"><Prompt text={task.prompt} /></p>
+          {ru ? <Md className="prompt ru-prompt" text={task.prompt} /> : <p className="prompt"><Prompt text={task.prompt} /></p>}
           <div className="answer-row">
             <input className={'answer ' + tone} value={value} disabled={checked || busy} onChange={(e) => setValue(e.target.value)} onKeyDown={onKey}
-              placeholder="Ваш ответ" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={`Ответ на задание ${task.number}`} />
+              placeholder={ru && (task.options as { anyOrder?: boolean } | null)?.anyOrder ? 'Цифры, например 1245' : 'Ваш ответ'} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={`Ответ на задание ${task.number}`} />
             {!checked ? <button className="btn primary" disabled={!canCheck} onClick={check}>{busy ? '…' : 'Проверить'}</button>
               : <button className="btn ghost" onClick={retry}>Ещё раз</button>}
           </div>
@@ -103,13 +109,45 @@ export default function TaskCard({ task, state, solution, onSolution, highlight 
         </>
       )}
 
+      {multi && (
+        <>
+          <Md className="prompt statement ru-prompt" text={task.prompt} />
+          <div className="multi" role="group" aria-label="Варианты ответа">
+            {items.map((o) => {
+              const sel = value.includes(o.value);
+              const right = solution ? normalizeAnswer(solution.answers[0]).includes(o.value) : null;
+              const cls = checked && right !== null ? (sel && right ? 'ok' : sel ? 'bad' : right ? 'missed' : '') : sel ? 'sel' : '';
+              return (
+                <button key={o.value} role="checkbox" aria-checked={sel} disabled={checked || busy} className={'multi-item ' + cls}
+                  onClick={() => setValue(sortDigits(sel ? value.replace(o.value, '') : value + o.value))}>
+                  <span className="box">{sel ? '✓' : ''}</span><b>{o.value}</b><span><Inline text={o.label} /></span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="answer-row end">
+            {checked && solution && !result!.correct && <span className="muted small">Пунктиром отмечены верные варианты, которые вы не выбрали.</span>}
+            {!checked ? <button className="btn primary" disabled={!canCheck} onClick={check}>{busy ? '…' : 'Проверить'}</button>
+              : <button className="btn ghost" onClick={retry}>Ещё раз</button>}
+          </div>
+        </>
+      )}
+
       {task.kind === 'matching' && matching && (
         <>
-          <ol className="questions">{matching.questions.map((q, i) => <li key={i}><b>{i + 1}.</b> {q}</li>)}</ol>
+          {matching.rules && (
+            <>
+              <p className="prompt statement">{task.prompt}</p>
+              <div className="col-head">Правила</div>
+              <ol className="questions rules">{matching.rules.map((q, i) => <li key={i}><b>{letters[i]})</b> {q}</li>)}</ol>
+              <div className="col-head">Предложения</div>
+            </>
+          )}
+          <ol className="questions">{matching.questions.map((q, i) => <li key={i}><b>{i + 1}{matching.rules ? ')' : '.'}</b> <Inline text={q} /></li>)}</ol>
           <div className="match-table">
             {letters.map((L, i) => (
-              <label key={L} className={'match-cell ' + (items.length ? (items[i] ? 'ok' : 'bad') : '')}>
-                <span>Текст {L}</span>
+              <label key={L} className={'match-cell ' + (cells.length ? (cells[i] ? 'ok' : 'bad') : '')}>
+                <span>{matching.rules ? 'Правило' : 'Текст'} {L}</span>
                 <select value={mval[i]} disabled={checked || busy} onChange={(e) => {
                   const arr = mval.split(''); arr[i] = e.target.value; setValue(arr.join(''));
                 }}>

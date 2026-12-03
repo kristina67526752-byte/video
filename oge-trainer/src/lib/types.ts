@@ -7,12 +7,25 @@ export interface Section {
 }
 export interface Passage { id: string; section_id: string; title: string | null; body: string; sort: number }
 export interface ChoiceOption { value: string; label: string }
-export interface MatchingOptions { letters: string[]; questions: string[] }
-export interface OpenOptions { mode: 'email' | 'read' | 'talk'; minWords?: number; maxWords?: number; prepSec?: number; speakSec?: number }
+export interface MatchingOptions { letters: string[]; questions: string[]; rules?: string[] }
+/** Выбор нескольких вариантов (русский язык): ответ — цифры по возрастанию, например «135». */
+export interface MultiOptions { multi: true; items: ChoiceOption[] }
+/** Краткий ответ из цифр, порядок которых не важен (запятые, пропущенные буквы). */
+export interface TextOptions { anyOrder?: boolean }
+export interface OpenOptions { mode: 'email' | 'read' | 'talk' | 'essay'; minWords?: number; maxWords?: number; prepSec?: number; speakSec?: number }
 export interface Task {
   id: string; section_id: string; passage_id: string | null; sort: number; number: string | null;
-  kind: TaskKind; prompt: string; word: string | null; options: ChoiceOption[] | MatchingOptions | OpenOptions | null; topic: string | null;
+  kind: TaskKind; prompt: string; word: string | null; options: ChoiceOption[] | MultiOptions | MatchingOptions | OpenOptions | TextOptions | null; topic: string | null;
 }
+export type Subject = 'en' | 'ru';
+/** Разделы русского языка имеют id с префиксом «ru-». */
+export function subjectOf(sectionId: string | null | undefined): Subject {
+  return sectionId && sectionId.startsWith('ru-') ? 'ru' : 'en';
+}
+export const SUBJECTS: Record<Subject, { name: string; short: string; brand: string }> = {
+  en: { name: 'Английский', short: 'En', brand: 'ОГЭ · English' },
+  ru: { name: 'Русский', short: 'Ру', brand: 'ОГЭ · Русский язык' },
+};
 export interface Catalog { sections: Section[]; passages: Passage[]; tasks: Task[] }
 
 export interface Profile {

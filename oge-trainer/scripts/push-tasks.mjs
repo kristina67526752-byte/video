@@ -33,9 +33,22 @@ function validate(data) {
     if (t.kind === 'open') { if (!t.prompt) errors.push(`${where}: пустой prompt`); continue; }
     if (!t.prompt) errors.push(`${where}: пустой prompt`);
     if (!Array.isArray(t.answers) || !t.answers.length || t.answers.some((a) => typeof a !== 'string' || !a.trim())) errors.push(`${where}: answers должен быть непустым списком строк`);
-    if (t.kind === 'text' && !String(t.prompt).includes('_____')) errors.push(`${where}: в prompt нет пропуска «_____» (5 подчёркиваний)`);
-    if (t.kind === 'choice' && (!Array.isArray(t.options) || !t.options.length)) errors.push(`${where}: для choice нужен список options [{value,label}]`);
-    if (t.kind === 'choice' && Array.isArray(t.options) && !t.options.some((o) => o.value === t.answers[0])) errors.push(`${where}: ответ ${t.answers[0]} не совпадает ни с одним value в options`);
+    const ru = String(t.section_id).startsWith('ru-');
+    if (t.kind === 'text' && !ru && !String(t.prompt).includes('_____')) errors.push(`${where}: в prompt нет пропуска «_____» (5 подчёркиваний)`);
+    const multi = t.kind === 'choice' && t.options && t.options.multi === true;
+    if (multi) {
+      const values = new Set((t.options.items || []).map((o) => o.value));
+      if (!values.size) errors.push(`${where}: для выбора нескольких вариантов нужен options.items`);
+      else if (t.answers.some((a) => !/^\d+$/.test(a) || [...a].some((c) => !values.has(c)) || [...a].sort().join('') !== a)) errors.push(`${where}: ответ должен состоять из номеров вариантов по возрастанию`);
+    } else {
+      if (t.kind === 'choice' && (!Array.isArray(t.options) || !t.options.length)) errors.push(`${where}: для choice нужен список options [{value,label}]`);
+      if (t.kind === 'choice' && Array.isArray(t.options) && !t.options.some((o) => o.value === t.answers[0])) errors.push(`${where}: ответ ${t.answers[0]} не совпадает ни с одним value в options`);
+    }
+    if (t.kind === 'text' && t.options && t.options.anyOrder && t.answers.some((a) => !/^\d+$/.test(a) || [...a].sort().join('') !== a)) errors.push(`${where}: ответ из цифр должен быть записан по возрастанию`);
+    if (ru && /ё/i.test(t.answers.join(''))) {
+      const plain = new Set(t.answers.map((a) => a.replace(/ё/g, 'е').replace(/Ё/g, 'Е')));
+      if ([...plain].some((a) => !t.answers.includes(a))) errors.push(`${where}: для ответа с «ё» добавьте вариант с «е»`);
+    }
     if (t.kind === 'matching') {
       const o = t.options || {};
       if (!Array.isArray(o.letters) || !Array.isArray(o.questions)) errors.push(`${where}: для matching нужны options.letters и options.questions`);
