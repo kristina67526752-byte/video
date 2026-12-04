@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ЛР 3-4 · Две стадии · ФБИТ · вариант 15 · Горбатко, Серова</title>
+<script>
+window.MathJax = {
+  tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]},
+  svg: {fontCache: 'global'},
+  startup: {pageReady: () => MathJax.startup.defaultPageReady().then(() => { document.body.dataset.mathReady = '1'; })}
+};
+</script>
+<script defer src="assets/tex-svg.js"></script>
+<style>
+@page { size: A4; margin: 15mm 15mm 16mm 15mm; }
+:root{
+  --ink:#1f2a37; --muted:#6b7280; --red:#b3122e; --green:#1d6b45; --gold:#c8961a; --ice:#2f6fa3;
+  --paper:#ffffff; --snow:#f5f8fb; --line:#e3e6ea;
+}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+body{margin:0;font-family:Inter, "DejaVu Sans", sans-serif;color:var(--ink);font-size:10.6pt;line-height:1.5;background:var(--paper)}
+.wrap{max-width:180mm;margin:0 auto}
+h1,h2,h3{font-family:"Inter Display",Inter,sans-serif;letter-spacing:-.01em}
+h2{font-size:15.5pt;margin:0 0 3mm;break-before:auto;padding:2.2mm 0 2.2mm 0;border-bottom:2px solid var(--line);display:flex;align-items:center;gap:3mm;break-after:avoid}
+h2 .num{display:inline-grid;place-items:center;width:9mm;height:9mm;border-radius:50%;background:var(--red);color:#fff;font-size:12pt;flex:none;box-shadow:0 0 0 2px #fff,0 0 0 3.2px var(--gold)}
+h3{font-size:11.5pt;margin:4mm 0 1.5mm;color:var(--green);break-after:avoid}
+p{margin:0 0 2.4mm}
+section{margin-bottom:6mm}
+.pb{break-before:page}
+figure{margin:3mm 0 4mm;text-align:center;break-inside:avoid}
+figure img{max-width:100%}
+figcaption{font-size:9pt;color:var(--muted);margin-top:1mm}
+figcaption b{color:var(--ink)}
+table{border-collapse:collapse;margin:2mm auto 3mm;font-size:9.6pt;break-inside:avoid}
+th,td{padding:1.4mm 3mm;border-bottom:1px solid var(--line);text-align:center}
+th{background:var(--snow);font-weight:600}
+td.l,th.l{text-align:left;white-space:nowrap}
+.key{background:#fff6e0;border-radius:2mm;padding:0 1.2mm;font-weight:600}
+.box{border-radius:3mm;padding:3mm 4mm;margin:3mm 0;break-inside:avoid}
+.box.green{background:#eef6f1;border-left:4px solid var(--green)}
+.box.red{background:#fcf0f2;border-left:4px solid var(--red)}
+.box.gold{background:#fdf7e8;border-left:4px solid var(--gold)}
+.box .t{font-weight:700;font-size:9.6pt;letter-spacing:.04em;text-transform:uppercase;margin-bottom:1mm}
+.box.green .t{color:var(--green)} .box.red .t{color:var(--red)} .box.gold .t{color:#9a700c}
+.grid2{display:grid;grid-template-columns:1.05fr 1fr;gap:4mm;align-items:start}
+.grid-fig{display:grid;grid-template-columns:1.15fr 1fr;gap:5mm;align-items:center}
+
+/* ---------- memes ---------- */
+.meme{break-inside:avoid;border-radius:3mm;overflow:hidden;border:1.5px solid #1f2a37;margin:3mm auto 4mm;max-width:150mm;background:#fff;box-shadow:2mm 2mm 0 #e8edf2}
+.meme .cap{background:#1f2a37;color:#fff;font-weight:800;text-align:center;padding:2mm 3mm;font-size:10.5pt;letter-spacing:.02em}
+.meme .row{display:grid;grid-template-columns:24mm 1fr;border-top:1.5px solid #1f2a37;min-height:15mm}
+.meme .row .e{display:grid;place-items:center;font-size:30pt;background:#f3f5f8;border-right:1.5px solid #1f2a37;font-family:"Noto Color Emoji"}
+.meme .row .x{padding:2.5mm 4mm;display:flex;align-items:center;font-size:10.5pt;font-weight:600}
+.meme .row.no .e{background:#fbe9ec}
+.meme .row.yes .e{background:#e7f3ec}
+.meme .row .x small{display:block;font-weight:400;color:var(--muted);font-size:9pt}
+.meme .foot{font-size:8pt;color:var(--muted);text-align:right;padding:1mm 3mm;border-top:1px dashed #d5d9de}
+.brain .row:nth-child(2) .e{font-size:22pt}
+.brain .row:nth-child(3) .e{font-size:26pt}
+.brain .row:nth-child(4) .e{font-size:30pt}
+.brain .row:nth-child(5) .e{font-size:34pt;background:linear-gradient(135deg,#fff6e0,#fde3a7)}
+.nobody .x{display:block !important}
+.nobody .line{font-weight:600}
+.nobody .line.dim{color:var(--muted);font-weight:500}
+.emoji{font-family:"Noto Color Emoji";font-style:normal}
+
+/* ---------- cover ---------- */
+.cover{height:265mm;position:relative;border-radius:5mm;overflow:hidden;background:
+  radial-gradient(ellipse at 50% 115%, #1d6b45 0%, #0f3d29 40%, #0b2236 75%, #08182a 100%);color:#fff;padding:0 16mm}
+.garland{position:absolute;top:-2mm;left:0;right:0;height:30mm}
+.garland svg{width:100%;height:100%}
+.flake{position:absolute;color:#dbe9f6;opacity:.75;font-family:"DejaVu Sans"}
+.cover .uni{position:absolute;top:30mm;left:16mm;right:16mm;font-size:10pt;letter-spacing:.18em;text-transform:uppercase;color:#cfe0ee}
+.cover h1{position:absolute;top:44mm;left:16mm;right:16mm;font-size:30pt;line-height:1.1;margin:0;font-weight:800}
+.cover h1 span{color:#f4c64e}
+.cover .sub{position:absolute;top:84mm;left:16mm;right:16mm;font-size:13pt;color:#e6eef5}
+.cover .tree{position:absolute;left:50%;top:104mm;transform:translateX(-50%);width:92mm}
+.cover .card{position:absolute;bottom:16mm;left:16mm;right:16mm;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:4mm;padding:5mm 6mm;display:grid;grid-template-columns:1fr 1fr;gap:3mm 8mm;font-size:10.5pt}
+.cover .card b{color:#f4c64e;font-weight:600;display:block;font-size:8.5pt;letter-spacing:.12em;text-transform:uppercase}
+.cover .badge{position:absolute;top:96mm;right:14mm;transform:rotate(9deg);background:#b3122e;color:#fff;border:2px dashed #f4c64e;border-radius:3mm;padding:2.5mm 4mm;font-weight:800;font-size:11pt;text-align:center;line-height:1.25}
+.cover .badge small{display:block;font-weight:500;font-size:8.5pt}
+
+/* small running decoration */
+.ribbon{height:3mm;margin:0 0 5mm;background:repeating-linear-gradient(135deg,var(--red) 0 6mm,#fff 6mm 9mm,var(--green) 9mm 15mm,#fff 15mm 18mm);border-radius:2mm}
+.toc{columns:2;font-size:10pt;margin:2mm 0 4mm}
+.toc div{break-inside:avoid;margin-bottom:1mm}
+.summary-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:3mm 0 5mm}
+.tile{background:var(--snow);border-radius:3mm;padding:3mm;border-top:3px solid var(--gold)}
+.tile .v{font-size:15pt;font-weight:800;color:var(--ink)}
+.tile .k{font-size:8.5pt;color:var(--muted)}
+.mjx{font-size:105%}
+mjx-container[display="true"]{margin:2mm 0 !important}
+.small{font-size:9pt;color:var(--muted)}
+.end{text-align:center;margin-top:6mm;font-size:11pt}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- =================== COVER =================== -->
+<div class="cover">
+  <div class="garland">
+    <svg viewBox="0 0 600 90" preserveAspectRatio="none">
+      <path d="M0,10 Q75,70 150,22 T300,22 T450,22 T600,10" fill="none" stroke="#2b3b2e" stroke-width="2"/>
+      <g>
+        <circle cx="30" cy="34" r="7" fill="#f4c64e"/><circle cx="68" cy="50" r="7" fill="#e23a4f"/><circle cx="108" cy="46" r="7" fill="#58c08a"/>
+        <circle cx="150" cy="28" r="7" fill="#6fb2ef"/><circle cx="190" cy="36" r="7" fill="#f4c64e"/><circle cx="226" cy="50" r="7" fill="#e23a4f"/>
+        <circle cx="262" cy="40" r="7" fill="#58c08a"/><circle cx="300" cy="25" r="7" fill="#6fb2ef"/><circle cx="338" cy="38" r="7" fill="#f4c64e"/>
+        <circle cx="376" cy="50" r="7" fill="#e23a4f"/><circle cx="412" cy="40" r="7" fill="#58c08a"/><circle cx="450" cy="25" r="7" fill="#6fb2ef"/>
+        <circle cx="490" cy="38" r="7" fill="#f4c64e"/><circle cx="528" cy="48" r="7" fill="#e23a4f"/><circle cx="566" cy="34" r="7" fill="#58c08a"/>
+      </g>
+    </svg>
+  </div>
+  <span class="flake" style="left:12mm;top:62mm;font-size:16pt">❄</span>
+  <span class="flake" style="left:160mm;top:38mm;font-size:12pt">❄</span>
+  <span class="flake" style="left:140mm;top:76mm;font-size:20pt">❅</span>
+  <span class="flake" style="left:24mm;top:120mm;font-size:13pt">❆</span>
+  <span class="flake" style="left:150mm;top:140mm;font-size:15pt">❄</span>
+  <span class="flake" style="left:40mm;top:165mm;font-size:10pt">❅</span>
+  <span class="flake" style="left:132mm;top:185mm;font-size:11pt">❆</span>
+  <span class="flake" style="left:16mm;top:200mm;font-size:18pt">❄</span>
+
+  <div class="uni">Университет ИТМО · Теория вероятностей</div>
+  <h1>Лабораторная работа № 3-4<br><span>Две стадии:</span> от скрытого<br>времени к прогнозу</h1>
+  <div class="sub">Направление ФБИТ · «Доставка тревожного сообщения через два спящих радиоузла»</div>
+  <div class="badge">ВАРИАНТ 15<small>сообщение успеет<br>до курантов? 🕛</small></div>
+
+  <svg class="tree" viewBox="0 0 200 206">
+    <polygon points="100,8 103,16 112,16 105,21 108,29 100,24 92,29 95,21 88,16 97,16" fill="#f4c64e"/>
+    <polygon points="100,26 140,80 60,80" fill="#2e8b57"/>
+    <polygon points="100,52 155,118 45,118" fill="#257a4b"/>
+    <polygon points="100,86 172,160 28,160" fill="#1d6b45"/>
+    <rect x="90" y="160" width="20" height="20" fill="#7a4b2a"/>
+    <path d="M70,72 Q100,88 132,70" stroke="#f4c64e" stroke-width="2" fill="none"/>
+    <path d="M58,110 Q100,128 146,106" stroke="#f4c64e" stroke-width="2" fill="none"/>
+    <path d="M42,150 Q100,170 160,146" stroke="#f4c64e" stroke-width="2" fill="none"/>
+    <circle cx="86" cy="66" r="4" fill="#e23a4f"/><circle cx="118" cy="74" r="4" fill="#6fb2ef"/>
+    <circle cx="74" cy="104" r="4.5" fill="#6fb2ef"/><circle cx="104" cy="98" r="4.5" fill="#f4c64e"/><circle cx="134" cy="110" r="4.5" fill="#e23a4f"/>
+    <circle cx="56" cy="146" r="5" fill="#e23a4f"/><circle cx="92" cy="140" r="5" fill="#6fb2ef"/><circle cx="124" cy="150" r="5" fill="#f4c64e"/><circle cx="152" cy="140" r="5" fill="#e23a4f"/>
+    <rect x="56" y="184" width="88" height="20" rx="10" fill="#b3122e" stroke="#f4c64e" stroke-width="1.2"/><text x="100" y="198.5" text-anchor="middle" font-family="DejaVu Serif" font-style="italic" font-size="12" fill="#fff">T = X + Y</text>
+  </svg>
+
+  <div class="card">
+    <div><b>Выполнили</b>Горбатко Вероника<br>Серова Марина</div>
+    <div><b>Группа</b>____________</div>
+    <div><b>Преподаватель</b>____________</div>
+    <div><b>Дата</b>декабрь 2026</div>
+  </div>
+</div>
+
+<!-- =================== INTRO =================== -->
+<section class="pb">
+  <div class="ribbon"></div>
+  <h3 style="margin-top:0">Цель работы</h3>
+  <p>Выяснить, как измерение промежуточного времени позволяет перейти от наблюдений полного времени доставки тревожного сообщения к вероятностной модели, количественному прогнозу риска задержки и проверке ЦПТ.</p>
+  <h3>Установка и параметры варианта</h3>
+  <p>Охранный датчик отправляет тревожное сообщение через два ретранслятора с <i>duty cycling</i>: узел R1, затем R2 периодически открывают короткое окно приёма. Сообщение ждёт ближайшего окна сначала у R1 (время \(X\)), затем у R2 (время \(Y\)); передача мгновенна. Событие A — отправка, B — приём на R1, C — доставка в центр, \(T=X+Y\). Характеристики стенда (вариант 15):</p>
+  <table>
+    <tr><th class="l">Параметр</th><th>Приёмник R1</th><th>Приёмник R2</th><th>Сумма</th></tr>
+    <tr><td class="l">Период окон связи</td><td>\(P_1=753{,}984\) мс</td><td>\(P_2=448{,}8\) мс</td><td>\(P_1+P_2=1202{,}784\) мс</td></tr>
+    <tr><td class="l">Среднее время стадии</td><td>\(m_1=P_1/2=376{,}992\) мс</td><td>\(m_2=P_2/2=224{,}4\) мс</td><td>\(\mathbb ET=601{,}392\) мс</td></tr>
+  </table>
+  <div class="summary-tiles">
+    <div class="tile"><div class="v">0,6700</div><div class="k">\(\mathbb P(X>T/2\mid T=\mathbb ET)\)</div></div>
+    <div class="tile"><div class="v">0,1082</div><div class="k">риск \(q_0=\mathbb P(T>\tau)\)</div></div>
+    <div class="tile"><div class="v">−9,49 п.п.</div><div class="k">эффект ускорения R1 (против −5,88 у R2)</div></div>
+    <div class="tile"><div class="v">0,8289</div><div class="k">прогноз ЦПТ, \(n=100\) (стенд: 251/300)</div></div>
+  </div>
+  <div class="small">Все данные получены на стенде: направление ФБИТ, вариант 15. Порядок действий для воспроизведения — в Приложении.</div>
+</section>
+
+<!-- =================== 1 =================== -->
+<section>
+  <h2><span class="num">1</span>Наблюдения и датчик B</h2>
+  <p>В 13 первых опытах регистрировалось только полное время доставки \(T\) (мс):</p>
+  <p class="small" style="text-align:center">596,86 · 250,69 · 481,05 · 546,70 · 795,98 · 836,20 · 1120,80 · 167,67 · 559,48 · 834,79 · 741,33 · 748,45 · 600,60</p>
+  <p>Ставим временную границу \(t_0=600\) мс. Раньше неё завершились 6 проходов из 13:</p>
+  \[\widehat F_T(t_0)=\frac{\#\{T_i&lt;t_0\}}{n}=\frac{6}{13}\approx0{,}4615 .\]
+  <p>Это <b>выборочная доля</b> (эмпирическая функция распределения), а не точная вероятность; из модели далее получится \(F_T(600)=\frac{2\cdot600-P_2}{2P_1}\approx0{,}4982\) — по 13 опытам расхождение естественно.</p>
+  <p><b>Можно ли по \(T\) понять, кто задерживает?</b> Нет. Одно и то же значение \(T=503{,}49\) мс допускают, например, \((X,Y)=(131{,}57;\,371{,}92)\) — «виноват» R2, и \((X,Y)=(371{,}92;\,131{,}57)\) — «виноват» R1 (обе пары лежат внутри \([0,P_1]\times[0,P_2]\)). По \(T\) известна только сумма и её распределение; нужна информация о том, как сумма делится между стадиями.</p>
+
+  <div class="meme">
+    <div class="cap">ОЖИДАНИЕ И РЕАЛЬНОСТЬ, ДЕКАБРЬСКОЕ ИЗДАНИЕ</div>
+    <div class="row no"><div class="e">🧐</div><div class="x"><span>Ожидание: «по 13 значениям T сразу понятно, какой приёмник тормозит»</span></div></div>
+    <div class="row yes"><div class="e">🫠</div><div class="x"><span>Реальность: 131,57 + 371,92 = 371,92 + 131,57 = 503,49<small>от перестановки слагаемых журнал не меняется</small></span></div></div>
+  </div>
+
+  <p><b>Прогноз до подключения B.</b> Метка B появится между A и C. Если \(X&lt;Y\), она будет ближе к A, если \(X&gt;Y\) — ближе к C. Так как период R1 больше, ожидаем, что метка чаще будет во второй половине трассы, но возможны оба исхода.</p>
+  <p><b>После подключения</b> выполнено 12 новых проходов. Первая запись (№ 14):</p>
+  \[X\approx131{,}57\ \text{мс},\qquad Y\approx371{,}92\ \text{мс},\qquad T=X+Y\approx503{,}49\ \text{мс}.\]
+  <p>В 9 из 12 новых опытов \(X&gt;Y\), в 3 — \(X&lt;Y\): метка действительно «гуляет», прогноз подтвердился. Старые записи дополнить нельзя: момент B не был зафиксирован, а одно уравнение \(x+y=T_i\) с двумя неизвестными имеет бесконечно много решений.</p>
+  <figure>
+    <img src="fig/f1_traces.png" style="width:93%">
+    <figcaption><b>Рис. 1.</b> «Гирлянда» трасс: до B видна только длина; после B каждая трасса делится звездой-меткой на \(X\) и \(Y\).</figcaption>
+  </figure>
+</section>
+
+<!-- =================== 2 =================== -->
+<section>
+  <h2><span class="num">2</span>Вероятностная модель стадий</h2>
+  <p><b>Физическая причина задержки.</b> Окна R1 открываются с периодом \(P_1\). Сообщение приходит в случайный момент относительно расписания (начальная фаза равномерна на периоде), поэтому время до ближайшего окна равномерно на \([0,P_1]\); аналогично у R2. Длительность окна и передачи пренебрежимо малы.</p>
+  \[X\sim U(0,P_1),\quad Y\sim U(0,P_2),\qquad P_1=753{,}984\ \text{мс},\ P_2=448{,}8\ \text{мс}.\]
+  \[f_X(x)=\frac1{P_1},\ 0\le x\le P_1;\qquad f_Y(y)=\frac1{P_2},\ 0\le y\le P_2;\qquad \mathbb EX=\tfrac{P_1}2,\ DX=\tfrac{P_1^2}{12}.\]
+  <p>Параметр \(P_i\) — период окон связи \(i\)-го приёмника (мс), он же максимально возможное ожидание на стадии.</p>
+  <p><b>Независимость.</b> На стенде фазы обоих расписаний заново и независимо разыгрываются перед каждым опытом, поэтому \(X\) и \(Y\) независимы. В реальной постоянно работающей сети с <i>фиксированными</i> фазами это неверно: момент приёма на R1 всегда совпадает с окном R1, и ожидание у R2 равно фиксированному сдвигу между расписаниями — \(Y\) почти детерминированно определяется фазами, а не случаем. Ещё пример: оба узла синхронизируются от общего маяка, и дрейф часов влияет на обе стадии сразу.</p>
+  <p><b>Совместная плотность</b> (по независимости — произведение):</p>
+  \[f_{X,Y}(x,y)=\begin{cases}\dfrac{1}{P_1P_2}=\dfrac{1}{338\,388{,}02\ \text{мс}^2}, & 0\le x\le P_1,\ 0\le y\le P_2,\\[2mm] 0, & \text{иначе}.\end{cases}\]
+  <p>Плотность положительна на прямоугольнике \([0;753{,}984]\times[0;448{,}8]\) (значения на границе не влияют на вероятности).</p>
+  <div class="meme">
+    <div class="cap">КАК МЫ ВЫБИРАЛИ ПРЕДПОЛОЖЕНИЯ</div>
+    <div class="row no"><div class="e">🙅‍♀️</div><div class="x"><span>«Это же радиоприёмники, значит независимы по определению»</span></div></div>
+    <div class="row yes"><div class="e">💁‍♀️</div><div class="x"><span>«Независимы, потому что фазы окон разыгрываются заново и независимо перед каждым опытом»<small>в реальной сети с фиксированным расписанием так не сработает</small></span></div></div>
+  </div>
+</section>
+
+<!-- =================== 3 =================== -->
+<section>
+  <h2><span class="num">3</span>Совместное и условное распределения</h2>
+  <p><b>Замена \((X,Y)\to(X,T)\),</b> \(T=X+Y\). Обратное преобразование \(x=x,\ y=t-x\); якобиан</p>
+  \[J=\frac{\partial(x,y)}{\partial(x,t)}=\det\begin{pmatrix}1&0\\-1&1\end{pmatrix}=1 .\]
+  <p>Условия \(0\le x\le P_1,\ 0\le t-x\le P_2\) задают параллелограмм:</p>
+  \[f_{X,T}(x,t)=\frac{1}{P_1P_2},\qquad \max(0,\,t-P_2)\le x\le \min(t,\,P_1),\quad 0\le t\le P_1+P_2,\]
+  <p>вне этой области плотность равна нулю.</p>
+  <p><b>Условная плотность.</b> Делим на \(f_T(t)=\dfrac{\min(t,P_1)-\max(0,t-P_2)}{P_1P_2}\) (это свёртка из п. 4):</p>
+  \[f_{X\mid T}(x\mid t)=\frac{1}{\min(t,P_1)-\max(0,t-P_2)},\qquad x\in\big[\max(0,t-P_2);\ \min(t,P_1)\big].\]
+  <p>То есть при известном \(T=t\) первая стадия <b>равномерна</b> на отрезке допустимых значений. Для \(t=\mathbb ET=601{,}392\) мс имеем \(P_2&lt;t&lt;P_1\), поэтому \(X\mid T=t\sim U(t-P_2;\,t)=U(152{,}592;\,601{,}392)\), длина отрезка \(P_2=448{,}8\) мс, и</p>
+  \[\mathbb P\Big(X>\frac T2\ \Big|\ T=t\Big)=\frac{t-t/2}{P_2}=\frac{t}{2P_2}=\frac{601{,}392}{897{,}6}=\boxed{0{,}6700}.\]
+  <div class="grid-fig">
+    <figure style="margin:0"><img src="fig/f2_joint.png"><figcaption><b>Рис. 2.</b> Носитель \(f_{X,Y}\), точки опытов и линия \(T=t\): условное распределение «живёт» на красном отрезке.</figcaption></figure>
+    <figure style="margin:0"><img src="fig/f6_cond.png"><figcaption><b>Рис. 3.</b> \(f_{X\mid T}(x\mid 601{,}392)\): площадь правее \(t/2\) равна 0,67.</figcaption></figure>
+  </div>
+  <div class="box green">
+    <div class="t">По-человечески</div>
+    Если сообщение пришло ровно за среднее время 601 мс, то R2 «съел» не больше 448,8 мс, значит у R1 ушло минимум 152,6 мс, а дальше любое разбиение одинаково вероятно. Две трети этого отрезка лежат правее середины прохода, поэтому в 67% таких случаев дольше половины пути сообщение ждало первый приёмник. Ответ <b>подтверждён стендом</b> («Условная вероятность проверена»).
+  </div>
+  <div class="meme nobody">
+    <div class="cap">НИКТО:</div>
+    <div class="row"><div class="e">🎁</div><div class="x">
+      <div class="line dim">Абсолютно никто:</div>
+      <div class="line">Условная плотность при T = 601 мс: «я просто равномерная на (152,6; 601,4), отстаньте»</div>
+    </div></div>
+  </div>
+</section>
+
+<!-- =================== 4 =================== -->
+<section>
+  <h2><span class="num">4</span>Свёртка и прогноз риска</h2>
+  <p><b>Свёртка.</b> Для независимых стадий</p>
+  \[f_T(t)=\int_{-\infty}^{+\infty} f_X(x)f_Y(t-x)\,dx=\frac1{P_1P_2}\int_{\max(0,\,t-P_2)}^{\min(t,\,P_1)}dx .\]
+  <p>Пределы интегрирования — пересечение \([0,P_1]\) и \([t-P_2,\,t]\). При \(P_2&lt;P_1\) получаем трапецию:</p>
+  \[f_T(t)=\begin{cases}\dfrac{t}{P_1P_2}, & 0\le t\le P_2,\\[2mm] \dfrac{1}{P_1}, & P_2\le t\le P_1,\\[2mm] \dfrac{P_1+P_2-t}{P_1P_2}, & P_1\le t\le P_1+P_2,\\[2mm] 0, & \text{иначе};\end{cases}\]
+  <p>интегрируя плотность, получаем функцию распределения \(F_T(t)=\mathbb P(T&lt;t)\):</p>
+  \[F_T(t)=\begin{cases}0, & t\le0,\\[1mm] \dfrac{t^2}{2P_1P_2}, & 0\le t\le P_2,\\[2mm] \dfrac{2t-P_2}{2P_1}, & P_2\le t\le P_1,\\[2mm] 1-\dfrac{(P_1+P_2-t)^2}{2P_1P_2}, & P_1\le t\le P_1+P_2,\\[2mm] 1, & t\ge P_1+P_2.\end{cases}\]
+  <p>Область значений \(T\): \([0;\,1202{,}784]\) мс. Граничные случаи: при \(P_1=P_2=P\) средний участок исчезает и плотность становится треугольной (закон Симпсона); при \(P_2\to0\) получаем \(T\approx X\sim U(0,P_1)\).</p>
+  <figure>
+    <img src="fig/f3_sum.png" style="width:100%">
+    <figcaption><b>Рис. 4.</b> Слева — плотность суммы для исходного режима и двух вмешательств, закрашены «хвосты» \(T>\tau\). Справа — \(F_T\) и эмпирическая функция по всем 145 измерениям.</figcaption>
+  </figure>
+
+  <h3>Риск недопустимой задержки</h3>
+  <p>Порог фиксирован по исходной модели: \(\tau=1{,}55\,\mathbb ET=1{,}55\cdot601{,}392=932{,}158\) мс. Он лежит на правом скате трапеции (\(P_1&lt;\tau&lt;P_1+P_2\)), поэтому</p>
+  \[Q(P_1,P_2)=\mathbb P(T>\tau)=\frac{(P_1+P_2-\tau)^2}{2P_1P_2}.\]
+  <p>Вмешательство U: период одного приёмника уменьшается до \(0{,}75\) исходного; порог \(\tau\) <b>не меняется</b>. В обоих новых режимах \(\tau\) снова лежит на правом скате (\(\tau&gt;\max(0{,}75P_1,P_2)\) и \(\tau&gt;\max(P_1,0{,}75P_2)\)):</p>
+  \[q_0=\frac{(1202{,}784-932{,}158)^2}{2\cdot753{,}984\cdot448{,}8}=\frac{270{,}626^2}{676\,776{,}0}\approx\mathbf{0{,}1082},\]
+  \[q_1=Q(0{,}75P_1,P_2)=\frac{(565{,}488+448{,}8-932{,}158)^2}{2\cdot565{,}488\cdot448{,}8}=\frac{82{,}130^2}{507\,582{,}0}\approx\mathbf{0{,}0133},\]
+  \[q_2=Q(P_1,0{,}75P_2)=\frac{(753{,}984+336{,}6-932{,}158)^2}{2\cdot753{,}984\cdot336{,}6}=\frac{158{,}426^2}{507\,582{,}0}\approx\mathbf{0{,}0494}.\]
+  \[\Delta_1=q_0-q_1\approx0{,}0949\ (9{,}49\ \text{п.п.}),\qquad \Delta_2=q_0-q_2\approx0{,}0588\ (5{,}88\ \text{п.п.});\]
+  \[1-q_1/q_0\approx87{,}7\%,\qquad 1-q_2/q_0\approx54{,}3\%.\]
+  <div class="box gold">
+    <div class="t">Прогноз до контрольной серии</div>
+    Оба изменения уменьшают риск, но <b>ускорение R1 сильнее</b>: −9,49 п.п. против −5,88 п.п. Причина в законе суммы: риск — это площадь треугольного «хвоста» с катетом \(P_1+P_2-\tau\). Уменьшение \(P_1\) на 25% укорачивает сумму периодов на 188,5 мс, а уменьшение \(P_2\) — только на 112,2 мс, при одинаковом знаменателе \(2\cdot0{,}75P_1P_2\). Хвост квадратичен по катету, поэтому разница эффектов больше, чем разница средних.
+  </div>
+
+  <h3>Контрольная серия: 120 новых проходов</h3>
+  <p>Для каждой новой пары \((X,Y)\) сравнивались \(X+Y\), \(0{,}75X+Y\) и \(X+0{,}75Y\) — одни и те же случайные пары во всех трёх режимах.</p>
+  <div class="grid2">
+    <table style="margin-top:0">
+      <tr><th class="l">Режим</th><th>Расчёт</th><th>Превышений</th><th>Частота</th></tr>
+      <tr><td class="l">Исходный</td><td>0,1082</td><td>12/120</td><td>0,1000</td></tr>
+      <tr><td class="l">Ускорен R1</td><td>0,0133</td><td>1/120</td><td>0,0083</td></tr>
+      <tr><td class="l">Ускорен R2</td><td>0,0494</td><td>7/120</td><td>0,0583</td></tr>
+      <tr><td class="l">Снижение \(\Delta_1\)</td><td>0,0949</td><td>11/120</td><td>0,0917</td></tr>
+      <tr><td class="l">Снижение \(\Delta_2\)</td><td>0,0588</td><td>5/120</td><td>0,0417</td></tr>
+    </table>
+    <figure style="margin:0"><img src="fig/f4_risk.png"><figcaption><b>Рис. 5.</b> Расчётные риски и частоты.</figcaption></figure>
+  </div>
+  <p>Порядок эффектов совпал с теорией: R1 лучше. Частоты отличаются от вероятностей из-за конечной серии: стандартная ошибка частоты при \(n=120\) около \(\sqrt{q_0(1-q_0)/120}\approx0{,}028\), так что отклонения 0,008–0,009 вполне в пределах шума. При малом числе превышений (единицы случаев) в другой серии мог бы даже поменяться порядок частот. Использование одних и тех же пар убирает шум от разных выборок: различия в столбцах вызваны только вмешательством.</p>
+  <div class="meme brain">
+    <div class="cap">ЭВОЛЮЦИЯ РЕШЕНИЯ «КАКОЙ ПРИЁМНИК УСКОРЯТЬ»</div>
+    <div class="row"><div class="e">🧠</div><div class="x">Ускорить тот, который «кажется медленным» по журналу T</div></div>
+    <div class="row"><div class="e">🧠</div><div class="x">Подключить датчик B и сравнить средние стадий</div></div>
+    <div class="row"><div class="e">🧠</div><div class="x">Посчитать свёрткой q₀, q₁, q₂ при общем пороге τ</div></div>
+    <div class="row"><div class="e">🌟</div><div class="x">Проверить прогноз на одних и тех же 120 парах (X, Y) и не путать частоту с вероятностью</div></div>
+  </div>
+</section>
+
+<!-- =================== 5 =================== -->
+<section>
+  <h2><span class="num">5</span>Большая партия: ЗБЧ и ЦПТ</h2>
+  <p>Для независимых равномерных стадий дисперсии складываются:</p>
+  \[\mu=\mathbb ET=\frac{P_1+P_2}{2}=601{,}392\ \text{мс},\qquad
+  \sigma^2=DT=\frac{P_1^2+P_2^2}{12}=47\,374{,}32+16\,785{,}12=64\,159{,}44\ \text{мс}^2,\]
+  \[\sigma=\sqrt{64\,159{,}44}\approx253{,}297\ \text{мс}\quad(\text{подтверждено стендом}).\]
+  <p>Для партии из \(n=100\) независимых проходов \(\overline T_{100}=\frac1{100}\sum_{i=1}^{100}T_i\):</p>
+  \[\mathbb E\overline T_{100}=601{,}392\ \text{мс},\qquad \sqrt{D\overline T_{100}}=\frac{\sigma}{\sqrt{100}}\approx25{,}330\ \text{мс},\qquad b=1{,}04\mu\approx625{,}448\ \text{мс}.\]
+  \[\mathbb P(\overline T_{100}\le b)\approx\Phi\!\left(\frac{625{,}448-601{,}392}{25{,}330}\right)=\Phi(0{,}9497)\approx\boxed{0{,}8289}.\]
+  <p>Прогноз зафиксирован до моделирования. Результат 300 независимых партий:</p>
+  <table>
+    <tr><th class="l">Показатель</th><th>Теория</th><th>Моделирование</th></tr>
+    <tr><td class="l">Среднее \(\overline T_{100}\), мс</td><td>601,39</td><td>600,08</td></tr>
+    <tr><td class="l">Стандартное отклонение, мс</td><td>25,33</td><td>26,43</td></tr>
+    <tr><td class="l">\(\mathbb P(\overline T_{100}\le 625{,}448)\)</td><td>0,8289</td><td>251/300 ≈ 0,8367</td></tr>
+  </table>
+  <p>Расхождение \(0{,}0078\) (0,78 п.п.) меньше стандартной ошибки частоты по 300 партиям \(\sqrt{0{,}829\cdot0{,}171/300}\approx0{,}022\): оно объясняется случайным разбросом 300 повторений и приближённостью ЦПТ при конечном \(n\).</p>
+  <figure>
+    <img src="fig/f5_batches.png" style="width:100%">
+    <figcaption><b>Рис. 6.</b> Средние 300 партий при \(n=5,\,20,\,100\) и нормальное приближение; пунктир — граница \(1{,}04\mu\). Дополнительно: \(n=5\): 181/300 = 0,603 против 0,584; \(n=20\): 186/300 = 0,620 против 0,664.</figcaption>
+  </figure>
+  <p><b>ЗБЧ</b> объясняет, почему средние партий концентрируются около \(\mu\): разброс убывает как \(\sigma/\sqrt n\) — от 113 мс при \(n=5\) до 25 мс при \(n=100\). <b>ЦПТ</b> объясняет форму: стандартизованное среднее \(\sqrt n(\overline T_n-\mu)/\sigma\) приближённо \(N(0,1)\), хотя сам \(T\) имеет трапециевидное распределение. Важно: \(\overline T_n\) — среднее индивидуальное время, а не время доставки всей параллельной партии; последнее определяется максимумом \(\max_i T_i\), и для него ЦПТ в таком виде не применяется.</p>
+  <div class="meme">
+    <div class="cap">НОВОГОДНЯЯ СТАТИСТИКА</div>
+    <div class="row no"><div class="e">🎲</div><div class="x"><span>Один проход: от 0 до 1203 мс, как повезёт с окнами<small>σ ≈ 253 мс</small></span></div></div>
+    <div class="row yes"><div class="e">🎄</div><div class="x"><span>Среднее 100 проходов: стоит ровно, как ёлка в центре зала<small>σ/√100 ≈ 25 мс, и колокол Гаусса вместо трапеции</small></span></div></div>
+  </div>
+</section>
+
+<!-- =================== CONCLUSION =================== -->
+<section>
+  <h2><span class="num">★</span>Вывод</h2>
+  <p>По одному полному времени нельзя определить вклад приёмников: одна сумма допускает много разбиений. Датчик B дал пары \((X,Y)\) и позволил построить модель \(X\sim U(0;753{,}984)\), \(Y\sim U(0;448{,}8)\) с независимыми (по условию стенда) фазами. Свёртка дала трапециевидный закон суммы, условие \(T=t\) — равномерное распределение \(X\) на \([\max(0,t-P_2),\min(t,P_1)]\), при \(t=\mathbb ET\) \(\mathbb P(X>T/2\mid T=t)=0{,}67\).</p>
+  <p>При пороге \(\tau=932{,}16\) мс риск задержки \(q_0\approx0{,}108\). Уменьшение периода R1 до 75% снижает его до 0,013 (−9,49 п.п.), R2 — до 0,049 (−5,88 п.п.). <b>Рекомендуем ускорять R1.</b> Контрольная серия (12, 1, 7 превышений из 120) подтвердила порядок эффектов. Для \(n=100\) прогноз ЦПТ 0,829 согласуется с частотой 0,837 по 300 партиям.</p>
+  <div class="end"><span class="emoji">🎄</span> С наступающим 2027 годом! Пусть все сообщения доставляются раньше порога τ <span class="emoji">✨</span></div>
+</section>
+
+<!-- =================== APPENDIX =================== -->
+<section style="margin-top:8mm">
+  <h2><span class="num">П</span>Приложение: измерения с датчиком B</h2>
+  <table>
+    <tr><th>№</th><th>X, мс</th><th>Y, мс</th><th>T, мс</th><th>Дольше</th><th>№</th><th>X, мс</th><th>Y, мс</th><th>T, мс</th><th>Дольше</th></tr>
+    <tr><td>14</td><td>131,57</td><td>371,92</td><td>503,49</td><td>R2</td><td>20</td><td>446,88</td><td>39,39</td><td>486,27</td><td>R1</td></tr>
+    <tr><td>15</td><td>300,79</td><td>136,76</td><td>437,55</td><td>R1</td><td>21</td><td>636,05</td><td>171,21</td><td>807,26</td><td>R1</td></tr>
+    <tr><td>16</td><td>269,87</td><td>262,21</td><td>532,08</td><td>R1</td><td>22</td><td>332,83</td><td>435,58</td><td>768,41</td><td>R2</td></tr>
+    <tr><td>17</td><td>505,47</td><td>95,17</td><td>600,64</td><td>R1</td><td>23</td><td>729,25</td><td>72,91</td><td>802,17</td><td>R1</td></tr>
+    <tr><td>18</td><td>554,26</td><td>11,75</td><td>566,01</td><td>R1</td><td>24</td><td>738,96</td><td>97,30</td><td>836,26</td><td>R1</td></tr>
+    <tr><td>19</td><td>597,02</td><td>299,58</td><td>896,59</td><td>R1</td><td>25</td><td>25,86</td><td>196,23</td><td>222,09</td><td>R2</td></tr>
+  </table>
+  <p class="small"><b>Воспроизведение.</b> Стенд детерминирован для направления и варианта, поэтому числа отчёта получаются при таком порядке действий в новой сессии (ФБИТ, вариант 15): 1 одиночный опыт + «Серия из 12» (13 записей без B) → подключить B → «Серия из 12» → открыть характеристики, проверить условную вероятность → ввести \(q_0,q_1,q_2\), «Смоделировать 120 новых проходов» → проверить \(\mu,\sigma\), прогноз для \(n=100\) и 300 партий → затем дополнительно \(n=20\) и \(n=5\). Расчёты и графики выполнены на Python (NumPy, SciPy, Matplotlib).</p>
+</section>
+
+</div>
+</body>
+</html>
