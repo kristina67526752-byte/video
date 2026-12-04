@@ -1,321 +1,553 @@
-Расшифровка вебинара Aircraft IT / Ideagen, 3 декабря 2026, сеанс 10:00 МСК
+Расшифровка официальной записи вебинара Aircraft IT / Ideagen, 3 декабря 2026 (On Demand, 48 мин)
 Автоматическая расшифровка (Whisper), английский язык, возможны ошибки в именах и терминах.
-Время в скобках — от начала каждого фрагмента.
 
-=== Фрагмент 1: запись начата в 10:14:12 (3 мин 45 с) ===
-[00:01] is a pie chart showing the visualization of safety reports
-[00:06] based on the risk ratings associated with them.
-[00:11] Each of these reports is its own,
-[00:13] and it's TNF's own right,
-[00:15] and can be accessed through the more detailed
-[00:18] and clicking-up-to-expand option on the top.
-[00:30] This will open up the report in full.
-[00:32] This will open up the report in full.
-[00:44] How you can raise safety reports
-[00:46] on the mobile and tablets as a matter.
-[00:50] The process is simple.
-[00:52] You start with creating notes,
-[00:54] click on the report,
-[00:55] and then you can save a list of your key records
-[01:00] that you tend to create on a recurring basis.
-[01:04] For an example,
-[01:05] we'll raise a CSR, a cabin safety report,
-[01:13] and here we're able to see if you have our custom form
-[01:16] and part set available to create our cabin safety report.
-[01:21] This form is comprised of several fields,
-[01:24] permissions of which can be completely flexible,
-[01:28] including things like band-dating,
-[01:30] how to fill our fields,
-[01:32] having questions that lead on to support the questions,
-[01:39] and so on and so forth.
-[01:41] Let's go ahead and complete the safety report
-[01:44] that we've added the relevant information to the form.
-[01:51] We're able to go ahead and submit that data for the next step.
-[01:58] Submitting our report kicks off the workflow
-[02:01] associated with the process.
-[02:03] And as we scroll down on the left-hand side,
-[02:06] you can see the dynamic workflow that's opened up.
-[02:10] Now that we've submitted our report,
-[02:12] we follow up by reviewing.
-[02:14] That's comprised of a safety review
-[02:17] and any additional reviews as deemed by the safety team,
-[02:22] followed by an investigation,
-[02:24] review and closure before having the record final close out.
-[02:32] The system also supports end users
-[02:34] by alerting them to any mandatory fields
-[02:37] required for completion.
-[02:40] And by simply clicking onto one of these,
-[02:42] the system will bring that user into that area.
-[02:45] In the review section of our workflow,
-[02:50] you'll see our first example here of generative AI.
-[02:54] And this is here to help end users calculate the risk
-[02:58] of the safety report being logged.
-[03:02] Our generative AI is embedded,
-[03:05] which means it's hosted and housed right within your system.
-[03:09] It's contextual, meaning it looks up
-[03:11] and searches other data available from your system
-[03:14] and only your system.
-[03:18] It's also pervasive, placing it right exactly
-[03:21] where you need it in the workflow itself,
-[03:23] not having to click away and find it.
-[03:31] Clicking the AI button highlighted here
-[03:33] with the little sparkles over here on the left-hand side,
-[03:36] the system starts to do this thing
-[03:38] and generates a suggestion on the risk evaluation.
-[03:44] It does so again.
-
-=== Фрагмент 2: запись начата в 10:18:23 (16 мин) ===
-[00:00] and safety implications. This data can be copied down into a clipboard and saved for later if
-[00:07] you need to be. And it's available just at the side of the page if you do choose to close it down
-[00:14] and it's accessible.
-[00:22] If the object is accessed
-[00:26] covered either by the AI or from other means
-[00:31] ends the area of the workflow as directed.
-[00:36] The system can also calculate fields
-[00:44] end users will continue providing responses to the workflow until such
-[00:56] which point is it's been refuged and completed in various steps for the administration of
-[01:21] the audit. We also have contributors set. The PEEP has now responsible for the audits
-[01:31] and the taping. From there, assessments can be set up as many as is required, in order
-[01:41] for the fulfilment of the office audit. Any assessments created are visualised at the
-[01:47] at the bottom of the audit and can be accessed straight out of that control.
-[01:53] In the assessment themselves, the assessment type can be left allocated,
-[01:59] as can be assessed in the department, the department being assessed,
-[02:04] the location of the department being assessed will be taken place at,
-[02:10] the responsible manager and the assessor.
-[02:13] As we get into planning and assessment, we can define the audit's assessment per person
-[02:22] scope, as well as the methodology and approach.
-[02:27] We can define the objectives or checklists as needed to be, check the objectives or checklists
-[02:36] as needed to be, check the list as nice and straightforward that each of them can be
-[02:43] accessed via the assessment itself and information provided on the assessment will flow onto the
-[02:49] checklists as an individual, including the template that this is for and the description
-[02:55] associated by that.
-[03:05] Scroll down and you can see a list of all of the questions associated.
-[03:08] Scrolling down you can see a list of all of the questions associated with it's own set
-[03:19] ratings, again fully determined, fully customisable by the company's administrators.
-[03:29] question associated with the check, and you should associate with it, be that in the
-[03:38] and then you should associate with it, be that in the
-[03:46] findings can also be raised against the checklist straight from within the grid itself
-[03:52] and can be viewed in their entirety from within the findings column of
-[03:59] the grid. In illustration, we'll be taking a look at the system's ability to manage risks.
-[04:06] This is done by creating invids for register. As you can see on the screen, that will be
-[04:10] broken down into different categorisations of risk. We have supporting information associated
-[04:17] with those risks available for you. The supporting information viewed alongside the
-[04:22] risks themselves before being determined by the business. To access a risk item simply
-[04:30] click on it from within the register. Doing so takes you straight into that
-[04:37] record where you can see the category, type and function associated with that
-[04:42] the wrist.
-[04:46] The signed
-[04:48] wrist owner
-[04:50] as well as the accountable person.
-[04:56] As you square the folder
-[04:58] and then just direct
-[05:08] the current wrist rating
-[05:10] in terms of both its rating and the score,
-[05:14] as well as the recurrent schedule for the risk assessment.
-[05:19] This recurrent schedule picks up a brand new assessment
-[05:23] after that period of time is passed.
-[05:33] Much in the same way that audit checklists
-[05:35] are associated with the audits they've been assigned to,
-[05:38] sell our risk assessments type to the risk items.
-[05:43] By clicking on the risk assessment itself,
-[05:45] you can go straight into that record
-[05:47] and get a full view as to the risk analysis
-[05:50] that was conducted.
-[05:52] The user can see what was done at each stage of the work
-[05:55] slide by simply scrolling down the record
-[05:58] with some key areas of note being the preliminary
-[06:00] gated risk, i.e. what the risk was
-[06:03] prior to the assessment, the response itself
-[06:07] including the strategy applied, what action items came out of the assessment, as well as
-[06:14] any risk-related tasks, and finally what the residual risk allocated to it was, to do it
-[06:23] was, and can be viewed from the bottom of the risk item itself.
-[06:32] Additionally, M-Action items raised during an assessment are also available from the
-[06:38] WISC Web Store item, as well as any safety reports that have been assigned to this WISC item.
-[06:45] From one photo of a broken guard to a briefing for your leadership team,
-[06:50] with every record written into Idea Gen Aviation Safety,
-[06:55] you found a belt loader at Stand 14 with its guard panel missing.
-[06:59] Take a photo and tell them you need to report it.
-[07:04] It reads the picture for you.
-[07:07] It spots the exposed chain drive and the missing guard.
-[07:12] Then asks only what a photo can't show.
-[07:15] Where, when, and what you did about it.
-[07:17] You don't have to type.
-[07:18] Switch on voice mode and just tell it what happened.
-[07:29] You give it a name and a classification, and it finds the sight and the flag for itself.
-[07:44] Then it checks with you first.
-[07:46] Nothing goes into the system until you say yes.
-[07:59] The records in idea gen aviation safety, with the flight, the stand, and your immediate action all in place.
-[08:10] Then ask whether it's happened before. Mazlan searches your records for trends.
-[08:20] It finds one almost identical at stand 9 back in July, still at investigation results.
-[08:27] Same missing guard, same chain drive, same higher equipment.
-[08:31] Two near misses in four months is a pattern, and it tells you so.
-[08:36] Ask for a root cause analysis on the July incident.
-[08:43] Mazlan guides you through the investigation,
-[08:46] asking questions that dig deeper into the root cause
-[08:49] and making suggestions along the way.
-[08:57] A replacement loader with no management of change.
-[09:09] Ownership nobody was clear on.
-[09:12] It lands on the root cause and maps it to the root cause codes in your system of record.
-[09:17] You confirm the codes.
-[09:27] It files the analysis against the July investigation.
-[09:40] Now the actions.
-[10:07] Now, up with the actions.
-[10:16] Maslow suggests, too, built from that root cause,
-[10:23] a written procedure for septic hiring,
-[10:32] and a daily pre-use check on every loader owned or hired.
-[10:37] Because this is a repeat, it recommends critical priority.
-[10:54] You always have the final say.
-[11:07] Confirm and it creates both actions.
-[11:22] ones in IdeaGen Aviation Safety with an owner and a due date. So, did anyone check the replacement
-[11:31] loader before it went out? Ask Muslim to look back six months for any management of change on higher
-[11:36] equipment equipment it finds none not for the July loader and not for the one
-[11:54] at stand 14 use the trends and insights Mazlan finds to improve your
-[12:05] riskman. Controls have never been checked and the review is 68 days overdue.
-[12:20] Ask it to draft the missing hazard.
-[12:29] It's men's own format rated and cross-reference to police incidents.
-[12:35] It's on your 5x5 matrix.
-[12:49] 10 once the new controls are in.
-[12:53] Still high because a chain drive stays catastrophic whatever the controls.
-[12:59] Ask Nazrin to show it as a bow tie.
-[13:05] It draws one from the investigation, with every threat, barrier, and consequence.
-[13:10] And it shows which bear was failed.
-[13:15] It's still yours to shape.
-[13:17] Open the editor and rearrange it.
-[13:29] Then save your own version.
-[13:36] To check the fix-holds, ask for an audit checklist.
-[13:41] Maslin builds one from the EASA Art 145 requirements in your company's regulations, with a reference,
-[13:51] evidence, a finding, and evidence for ect...
-[14:11] Mazlan pulls in everything from today, the incidents, the root cause, the actions,
-[14:16] and the risk position into a Word document that's ready to send.
-[14:21] One photo and out.
-[14:28] The root cause, the actions and the briefing.
-[14:32] Mazan assists and you always decide.
-[14:50] demonstration, so I've got a lot of quick issues to deal with, so I'll give you a piece of it.
-[15:00] In terms of, can you advise where there's a part of the application on it?
-[15:25] And then the situation was, was there more for them in life, sort of in their safety report
-[15:43] all the time with this management.
-[15:45] But that's the most same principle that can be applied.
-[15:52] Thank you.
-
-=== Фрагмент 3: запись начата в 10:35:18 (14 мин), вопросы и ответы ===
-[00:00] Okay, so again the system is configurable, whichever taxonomy you can and I think you want to use
-[00:08] as an option, as is the Boeing leader one in terms of an MLO environment.
-[00:14] And then throughout the system all the kind of drop-down fuels, all the classifications, taxonomy,
-[00:20] codes are configurable. So if you're operating within Europe, you want to use the ASAP taxonomy
-[00:27] on me for the ASAPT 760 to report and then you can do, but if you're operating in the
-[00:34] far east and you have a different tax on you or in the states and you have the ASAP tax
-[00:39] on you or the size tax on you, that's fine, so we can put it in the system.
-[00:46] Okay, thanks for those two questions from the same person, I jumped to somewhere else.
-[00:50] Okay, can I... does the system do management change risk evaluations on the risk module?
-[01:00] So in the first part of the presentation is actually showing the management frame,
-[01:04] you can just look at the risk assessments in terms of proactive risk assessment management,
-[01:08] but in the Mazlan or GenPPI presentation, Bethany did touch on change control, change management.
-[01:18] I'm going to get to the module in the system.
-[01:21] Some customers separate as a different module.
-[01:24] Some customers include it within the rest-managed modules.
-[01:27] It depends on your approach to change management.
-[01:30] But the change management work flows
-[01:32] depending on how you manage your changing
-[01:35] to small changes.
-[01:36] So if there are some institutions
-[01:38] that can jump into your operation, OK?
-[01:40] So yes, the answer is yes.
-[01:42] Thank you for that question, I'll just give you the ones I'm asking.
-[01:55] Okay, what rust magic is contained within the system?
-[02:38] And then, what we also see the multiple perspective rust matrix, we're not just looking at something
-[02:49] that we're supposed to, but we're looking at the impact on the value of it.
-[02:57] There's more and more coming under the microscope.
-[03:08] Questions? I'm not surprised there. Okay. The database from which the AI learns from
-[03:28] is based on all the other operators or are they only specific?
-[03:32] Great question, if I could ask that a bit, are our customers or are looking randomly
-[03:49] into the internet?
-[03:51] So it's a lonely learn on the customer's own data, so could it one day say we have
-[04:01] whatever 200 customers, could it then use all that other data to learn? Yeah of
-[04:06] course it could, but that's not what we do. Obviously we go through a lot of
-[04:11] processing, confidentiality, etc to do that, but no, that's not my plans at
-[04:16] moment we're not trying to be an industry SMS data retriever. So the answer is only when the
-[04:26] customer's own data. There's another question here related to that in terms of can we import
-[04:34] in a historical data? Okay so again the answer to that is yes. So to help that learning process
-[04:43] We might implement or import the last five years, the last seven years, the last three years of data into this solution.
-[04:52] So we're actually doing that with two customers at the moment. They're both from two very different regions
-[04:57] and they both have two different regulation requirements of how much data they need to hold in the system.
-[05:03] Okay, so one of the customers is doing the last three years, the other one is doing the last seven years.
-[05:09] and that will then help you with a running start for the AI to be on the front view of the story later.
-[05:20] Okay.
-[05:28] Okay, there's another similar question regarding AI capabilities embedded in the solution.
-[05:33] Array models already pre-trained, okay so some of them questions so no they're not pre-trained.
-[05:43] We use the term the AR is grounded and you have data and then you have documents set
-[05:51] there so something that I mentioned previously so. Regulations, your SOPs, your manuals
-[05:59] So when we're doing the implementation you would provide us all the documents that you want to
-[06:05] ground the AI. So how does AI make the decisions based on the documents, the regulations that you
-[06:10] provide us? And then, yes, it will learn from the historical data and the data moving forward
-[06:17] to put into the system. There's a second part of that question about assess risk ERC
-[06:26] case on it without risk classification matrix. So yes that's one of our main use cases when you
-[06:34] get a safety report into the system. It's going to then look at the last three years, seven years,
-[06:38] whatever you have in the system and it will help do that initial classification using whatever
-[06:44] tax on you you have and on this case it would use ERC matrix and provide you a score based
-[06:51] on your historical data.
-[07:06] Okay, so how safe is the data when prompting AI? Does the AI keep organising the data set?
-[07:12] Okay, so I've just said a few times, it's obviously like it's just your data,
-[07:16] that the AI is looking at. We recently achieved the very new certification for ISO around AI
-[07:24] when we achieved that just last month. And then the data is this solution that you saw today
-[07:34] is hosted with AWS. So it's AWS security plus for our North American college where it also is fed
-[07:42] So that's a huge effort to get us any type of solution FedRAMP to prove, but it's then
-[07:49] not, the benefits aren't just then for the North American customer base and that then
-[07:53] expands all the different control and security controls we've put in place, you know, is
-[07:58] then going to be used for other implementation, not just the ones that are held in the
-[08:04] FedRAMP environment.
-[08:05] Okay, some good questions, a few more? Okay, quite a lot of questions coming in now, so
-[08:18] I thought I would get to them all, but let's try and change. Can I use a demo application?
-[08:25] Okay, so post this event, our teams will be in touch with you, and then obviously
-[08:31] to understand where you are in the buying process, etc. before we just provide sandbox environments
-[08:37] to the solution. Okay, does the system provide APIs to through plan software? Okay, FDM fatigue?
-[08:49] Okay, so you saw earlier on in the presentation from Zach when he selects a flight number,
-[08:58] automatically pulled in some details, whether it's aircraft type, model, captain flying, etc.
-[09:05] And I think actually Bethany also touched on that during her as well, she just put in the flight
-[09:09] number that pulled in more details. Okay, so that's a typical integration that we do with systems
-[09:15] like games, in case of any type of roster and flight planning system. In terms of
-[09:21] integrating to FDM solutions, so there's quite a lot there out in the market,
-[09:25] we've done quite a few of them. Predominantly it's a push integration from that FBM solution,
-[09:32] so you have you have an exceeding single FBM software, hard landing, synergy landing,
-[09:39] that's a bit too much but you have a hard landing and you have to push it into the SMS system
-[09:45] to support and perhaps that's safe to report that's been raised by the flight crew.
-[09:51] The other type of integration is the kind of simple integration, so you do have the
-[09:55] hard ones and save to report from the captain but you want to see the FDN data so it just pulls
-[10:00] in the relevant fields from and likewise fatigue issues as well so this solution is not a fatigue
-[10:09] risk management solution it can integrate to it you can push or pull maybe fatigue
-[10:14] I'm safe to report that to the social.
-[10:21] Okay.
-[10:32] Okay, plan Mars land, create check bus for safety and quality of it.
-[10:36] So I mentioned the system would be, and Maslan would be grounded on the regulations you operate
-[10:45] to. So whatever those regulations are, they're from your jurisdiction. So you would tell us
-[10:51] which regulations it is, and then Maslan can help you create checklists. You can obviously
-[10:56] provide checklists. For certain checklists that are published and controlled, we will
-[11:01] who manage them for you, ones that are perhaps unique to your organization.
-[11:06] You can create them, you can then put them into the system.
-[11:09] But then once Mazan has all that information,
-[11:12] as more as to do the extended regulations as they change,
-[11:16] you can challenge Mazan to create your gap analysis.
-[11:19] Give me a new checklist based on the changes to that regulation that you've gone through.
-[11:31] Okay, now just check if the question here looks like some customer, how can we, how can
-[11:42] we as an MRO use this like application as we are using the QPUB system?
-[11:48] Okay, so QPUB says our, it says our version one SMA solution, our version two solution,
-[11:53] which was tourism.
-[11:54] And now this is our version three solution, via generation safety.
-[12:00] So this is something we can explore with you directly about how we can migrate you from
-[12:04] the sense of that version one to the version three.
-[12:07] So that's something you need to talk to your account manager about.
-[12:10] We can probably explore that.
-[12:12] But as I answered earlier, the system will cater for an MRO.
-[12:16] You can just confirm it to meet your MRO SMS and quality requirement.
-[12:21] Okay, someone has asked is it expensive, okay, so it all depends on the size of the organisation
-[12:36] and the scope of your organisation to do it to the system, okay, the system is not bespoke,
-[12:43] okay, so it's not customisable, it's configurable, okay, so the big difference there, and
-[12:49] that reduced the cost. It's 100% B-Sport. You're implementing a solution. I won't mention the
-[12:56] text of solutions that you have been implementing but it's not 100% B-Sport. It's configurable to meet
-[13:02] your requirements. And that reduces the cost. It's a cost solution. So configurable off the shelf.
-[13:08] Okay, so there's still a few more questions but just for timing me on 20 minutes of questions
-[13:22] so thank you for your questions, thank you for your participation, our teams will follow
-[13:29] up with you and sometimes the questions are hardly answered also so thank you all
-[13:34] for your time and have a good day and hope to all.
-[13:38] You give me also. Thank you.
+[0:00:07] Hello, welcome everyone. Welcome to IdeaGen's Aviation Safety webinar.
+[0:00:12] So today we're going to look at aviation readiness for safety intelligence.
+[0:00:17] So I'm Stephen Thespadas, I'm the VP Practice Lead here at IdeaGen.
+[0:00:25] I've been with the business for 19 years nearly.
+[0:00:29] I originally studied avionics, the Quality Manager at Coca-Cola, Quality and Safety Manager actually at Coca-Cola.
+[0:00:36] and then over the last 19 years working with all our aviation domain, okay, so that's airports,
+[0:00:42] MROs. I also studied a master's in aviation safety and my pilot's license. So my role
+[0:00:47] here at IDAGEN is to make sure that our solutions are fit for purpose for the now in aviation
+[0:00:53] and the future. Okay, so a bit about IDAGEN. So IDAGEN UK based company, we're private equity backed
+[0:01:01] and we acquire lots of software companies in the GRC space.
+[0:01:06] So we work across all sectors.
+[0:01:08] All sectors have regulation, have compliance,
+[0:01:11] and we dominate most of those sectors.
+[0:01:13] So as you can see from the screen,
+[0:01:15] we work in pharma, in aerospace, in hospitals.
+[0:01:19] But at the top right, you'll see we have 250 aviation customers.
+[0:01:23] I'll explain a bit more about that in a second.
+[0:01:26] So we've been working in aviation since circa 2006.
+[0:01:30] We started in the MRO space,
+[0:01:33] coincidentally Emirates was one of our early customers there
+[0:01:36] around about MRO and quality compliance.
+[0:01:39] Then as Annex 19 started to evolve,
+[0:01:43] we moved into SMS.
+[0:01:45] And as we know, SMS is built on the foundation of QMS.
+[0:01:49] So over those five-year period, more or less,
+[0:01:53] we grew from up to about 200 to 250 customers,
+[0:01:57] predominantly the airline market, MRR, helicopters,
+[0:02:03] business jets.
+[0:02:05] So we grew a customer base from 2006 all the way up to about
+[0:02:08] 2015 with our 250 customers.
+[0:02:14] Then in 2015 we released our new second edition of SMS
+[0:02:20] solution.
+[0:02:22] And we aimed at predominantly at large enterprise
+[0:02:24] organizations.
+[0:02:25] So if you've joined these webinars over the last few years,
+[0:02:27] you would have saw that solution,
+[0:02:29] a solution previously known as Corazin.
+[0:02:32] That gave us lots of enterprise experience
+[0:02:34] implementing customers like the British Airways
+[0:02:36] and again Emirates and various others.
+[0:02:40] But what you're going to see today
+[0:02:41] is our third evolution of our SMS solution, okay?
+[0:02:47] Which will be launched in January 2025
+[0:02:49] with a large ground handler, 250 airports,
+[0:02:53] circa 30,000 users in multiple languages.
+[0:02:57] So that's the solution you'll be seeing today.
+[0:02:58] We've had great success with that
+[0:03:00] in the nearly two years now with that,
+[0:03:02] signing significant carriers in the Middle East
+[0:03:05] and large MRO in Europe.
+[0:03:08] In the middle of 2025, we then acquired
+[0:03:11] two airport noise management software companies.
+[0:03:14] That took our customer base from 250 to 500.
+[0:03:20] So those two extra 250 customers
+[0:03:23] all within the airport environment globally. Okay, so that 500 customers that we now have
+[0:03:30] resulted in ID generating its first unique division from the organization. We now have a
+[0:03:35] unique aviation division focusing on those 500 customers. Okay, so combining the airports,
+[0:03:40] the airlines, MROs into one domain, which I now work part of. Okay, takes us on to today's
+[0:03:47] the main topic of today. Okay, so as we all know, Annex 19 has been around for just over
+[0:03:52] time years within annex 19 and doc 9859 there was there was references to safety performance indicators
+[0:04:01] and then later on they change that term to safety intelligence now as we all know there's now a new
+[0:04:07] document specific annex documents 101 59 59 around safety intelligence okay so these are these
+[0:04:15] are the building blocks of safety intelligence so we all know what these are but they've been
+[0:04:20] in place for a long time already, but the the significance of extracting them out and putting
+[0:04:26] them into their own document is very relevant. So data collection and processing, so as we know
+[0:04:34] there's so many different data sources in aviation, so you need to establish all them, understand
+[0:04:38] what they all are, and bring them all into into one source of data. Part of the challenge of
+[0:04:44] that is then standardized tax audits across all those different data streams, so if you have
+[0:04:49] an audit finding or a safety report or a hazard report they might all be using
+[0:04:53] different taxonomies okay so as we laugh because as you know this is a big
+[0:04:58] challenging aviation across the different the different government
+[0:05:01] bodies the different regulators trying to get a
+[0:05:03] standardized taxonomy once you can do that it very helps you with your
+[0:05:09] analysis capability okay so we've been able to then
+[0:05:12] trend to see where things are going across the different streams of data
+[0:05:16] that's coming in. As we know in aviation we all push for a just culture, a safety culture
+[0:05:25] so you need to be very careful with all these data streams okay and ensuring confidentiality
+[0:05:31] and then in some countries anonymous and ultimately all this is about decision making okay safety
+[0:05:38] intelligence is all about making a decision okay based on the data where do I need to invest
+[0:05:43] money, we need to invest resource, and trying to read where the next potential instance is going
+[0:05:50] to be in your operation. So everything about safety intelligence is ultimately about that point
+[0:05:55] at the bottom, safety intelligence to drive your decision making. So why safety intelligence
+[0:06:01] matters now? So the AI factor, as we all know, AI has been around for several years now, it's
+[0:06:07] gaining momentum in every sector and aviation's no different. As we all know, aviation has big
+[0:06:14] expectations to grow and with the current accident rate that we have, without tools like AI,
+[0:06:21] yeah, are we going to accept the potential accident rate we'll have in five to ten years time?
+[0:06:27] Okay, so incremental changes and incremental gains are no longer enough. What's going to
+[0:06:33] change, it's going to change, now what's going to accelerate and allow us to get to the target of
+[0:06:37] zero accidents. AI is not the silver bullet, it's not going to do everything but what it will do
+[0:06:42] is free up that resource, free up that human resource to focus on things that they can't
+[0:06:48] normally do because they're too busy interrogating the data. Additional what AI is also going to
+[0:06:54] to do is tell you where we find your data to put the efforts, okay. So I mentioned about the growth,
+[0:07:03] external shocks, as you know, aviation is always the first one to get, it's very delicate to any
+[0:07:11] external shocks that happen, so whether it's pandemics, price of oil, the wars, etc. Data
+[0:07:19] overloads are touched on that previously as well, so there's so much data in aviation
+[0:07:24] and the human can't analyse it or can't really understand where is my potential issues, where
+[0:07:30] is my potential risks in the operation that you work within. So AI again is going to help
+[0:07:36] you with that. And then ultimately regulation, Annex 19 has been released, the amendment
+[0:07:43] to it, sorry, around about safety intelligence of the local regulators and now obviously
+[0:07:47] and making that applicable in some states from November 26th.
+[0:07:54] Okay, so ultimately we have to do it.
+[0:07:56] We have to take safety intelligence serious.
+[0:07:58] AI is going to help support that.
+[0:08:06] Okay, so what you're going to see today throughout the demo,
+[0:08:08] you're going to see a product demo,
+[0:08:09] then you're going to see some of our typical AI use cases.
+[0:08:14] So we have lots of different use cases.
+[0:08:16] They're the typical ones that I see from our customer base.
+[0:08:19] Okay, the first one, that triage, okay, so reports come in, 90% of reports you just need to classify, close down, move on, focus on the 10% that you have to put the energy into.
+[0:08:32] Investigation, corrective action support, so it's quite a typical one as well, so looking at your data set, what's worked in the past, implement that one, and more importantly what's not worked in the past, let's not do the same corrective actions again if it hasn't resulted in anything.
+[0:08:47] auditing compliance intelligence because it's quite a typical one as well as you all know you operate
+[0:08:56] across so many different standards so many different regions understanding your your
+[0:09:03] compliance oversight risk assessment and change this is this is the one that currently without AI
+[0:09:11] organizations really struggle with the three previous ones yeah with decent systems you can
+[0:09:18] ultimately do that but risk assessment and changing management with the support of AI
+[0:09:24] really that's two of the kind of big accelerator ones that you'll see today.
+[0:09:29] We've gone back to the few slides ago and talked about the safety intelligence.
+[0:09:35] Emergent risk and SPI intelligence so I mentioned that a few slides ago
+[0:09:40] that's ultimately the safety intelligence is all about where to put resource,
+[0:09:46] where to spend money, where you're emerging risks and via our gentek AI tool, Maslan, you'll see how
+[0:09:52] that tool is going to work and support that process. But ultimately, okay, humans in the
+[0:09:59] loop for all this, okay, and why do we do that? Yeah, you have to be very careful with the safety
+[0:10:05] culture that you've nurtured over the last 10, 20 years, okay, you need to keep that human in
+[0:10:10] the loop, you need to still have that oversight and accountability about decisions you're making
+[0:10:15] from your AI. It's grounded in your data, so all of our models are only looking at your data,
+[0:10:23] they're not looking at other customers' data and they're not going out into the web.
+[0:10:26] It's looking at your own data over the last five, 10 years, depending on how much data
+[0:10:30] you have in the system. And then ultimately this is going back to the safety intelligence,
+[0:10:35] it's connected across all the different reporting data streams that allow you to make
+[0:10:41] effective decision. Okay so moving into the product demo now so by all means please submit
+[0:10:47] the questions during it. I'll be monitoring the questions and then once we get to the questions
+[0:10:52] again feel free to keep answering questions. So I hope you enjoy the demo and talk to you
+[0:10:58] all in 20 and 25 minutes. Hello and welcome to today's demonstration on Ideagen aircraft
+[0:11:08] safety. Today's demonstration will be broke up into two different sections the first of
+[0:11:13] of which we'll be going over at the core functionality
+[0:11:16] of the system, taking a look at how you can access
+[0:11:19] your dashboard and analytics, raise safety reports,
+[0:11:24] create and manage audits, and review risk items,
+[0:11:28] including risk assessment management as well.
+[0:11:32] The second part of the demonstration
+[0:11:34] will be taking a look at the system's AI capabilities,
+[0:11:37] and that includes both generative AI and agentic,
+[0:11:40] and we'll be getting into the different types
+[0:11:42] of AI and the value they add as part of that section.
+[0:11:48] First and foremost, we'll take a look at the system
+[0:11:50] and how you can use it to get access very quickly
+[0:11:53] to some dashboards and analytics.
+[0:11:56] On the left-hand side of the system here,
+[0:11:58] you've got your navigation pane,
+[0:12:00] and you've got one option in here
+[0:12:02] around dashboard management.
+[0:12:07] Within this section, you have a full list of dashboards
+[0:12:10] both created by yourself
+[0:12:12] and created by other members of your team
+[0:12:14] and shared with you.
+[0:12:17] There's no limits to the number of dashboards a user can have.
+[0:12:21] And dashboards can be created
+[0:12:23] taking a variety of metrics into account
+[0:12:25] from all sorts of areas in the system.
+[0:12:29] To give you a flavor for some of the dashboarding capabilities,
+[0:12:32] I'll click on our incident management dashboards.
+[0:12:37] And this will open up a list of safety reporting issues
+[0:12:41] raised across my database.
+[0:12:46] As you can see,
+[0:12:47] there's lots of different visualizations
+[0:12:49] you can have with dashboards,
+[0:12:50] including the ability to capture incidents
+[0:12:53] based on the date they were raised within a calendar view.
+[0:12:57] Simple bar charts showing you a list
+[0:13:00] of all of the safety reports raised
+[0:13:02] based on the location they were raised at.
+[0:13:06] Stacked area charts showing you a list of safety reports
+[0:13:10] based on the month in which they were raised.
+[0:13:14] And in this case, a pie chart showing a visualization
+[0:13:18] of safety reports based on the risk ratings
+[0:13:21] associated with them.
+[0:13:24] Each of these reports is its own entity and its own right
+[0:13:28] and can be accessed and viewed in more detail
+[0:13:31] by clicking the expand option in the top right-hand corner.
+[0:13:38] This will open up the report in full view on screen
+[0:13:41] and allow you to go ahead and apply additional filters
+[0:13:44] to segment the data anyway in which you want to.
+[0:13:50] Next up, we'll take a look
+[0:13:51] at how you can raise safety reports.
+[0:13:53] We'll do so today during the desktop system
+[0:13:56] we're looking at right now,
+[0:13:58] but this is also available on mobile and tablets using our app.
+[0:14:03] The process is simple.
+[0:14:05] You start with hitting create new
+[0:14:07] to create a brand new record.
+[0:14:10] From here, you have saved a list of your key records
+[0:14:13] that you tend to create on a recurring basis.
+[0:14:17] For an example, we'll raise a CSR, a cabin safety report.
+[0:14:27] And here we're able to see we have our custom form
+[0:14:29] we've got sets available to create our cabin safety report.
+[0:14:34] This form is comprised of several fields,
+[0:14:38] the permissions of which can be completely flexible,
+[0:14:41] including things like mandating particular fields,
+[0:14:46] having questions that lead on to other questions,
+[0:14:52] and so on and so forth.
+[0:14:55] Let's go ahead and complete a safety report.
+[0:15:01] Now that we've added the relevant information
+[0:15:03] the form we're able to go ahead and submit that data for the next step. Submitting our report
+[0:15:12] kicks off the workflow associated with the process and as we scroll down on the left hand side
+[0:15:19] you can see the dynamic workflow that's opened up. Now that we've submitted our report we follow
+[0:15:25] up by reviewing that's comprised of a safety review and any additional reviews as deemed by
+[0:15:33] the safety team, followed by an investigation, review and closure before having the record
+[0:15:40] finally close out. The system also supports end users by alerting them to any mandatory
+[0:15:50] fields required for completion and by simply clicking onto one of these the system will
+[0:15:56] bring that user into that area. In the review section of our workflow you'll see our first
+[0:16:04] example here of generative AI and this is here to help end users calculate the
+[0:16:11] risk of the safety report being logged. Our generative AI is embedded, which means
+[0:16:18] it's hosted and housed right within your system. It's contextual, meaning it
+[0:16:24] looks up and searches other data available from your system and only your
+[0:16:28] system. It's also pervasive, placing it right exactly where you need it in
+[0:16:35] workflow itself not having to click away and find a separate section for the AI itself.
+[0:16:43] By simply clicking the AI button highlighted here with the little sparkles over here on the left
+[0:16:48] hand side the system starts to do its thing and generates a suggestion on the risk evaluation.
+[0:16:57] It does so again taking into account other similar incidents on the system
+[0:17:01] as well as all of the information that's been provided so far.
+[0:17:04] In this case, it's suggesting a relatively low risk score based on a likelihood of 3 and a severity of 1.
+[0:17:15] Additional information is also provided in terms of the instance overview, severity assessment, likelihood assessment, and safety implications.
+[0:17:25] This data can be copied down to a clipboard and saved for later if needs be.
+[0:17:31] And it's available just at the side of the page if you do choose to close it down
+[0:17:35] and it's accessible again by simply clicking the sparkles to bring it back open.
+[0:17:40] End users are then able to take the answers either provided by the AI or from other means
+[0:17:49] enter them into the areas they need to
+[0:17:52] and continue providing responses to the workflow as directed.
+[0:17:57] The system can also calculate fields based on ants provided during the workflow
+[0:18:03] flow in this case providing our risk score here over here on the left hand side. End users will
+[0:18:12] continue providing responses to the workflow until such point as it's been reviewed, investigated
+[0:18:19] and closed out. Next we'll take a look at audits. Audits can be raised and completed in various
+[0:18:27] steps. Starting with the creation of an audit schedule. The schedule itself can have a title
+[0:18:35] and description associated with it can be assigned to the relevant owning organization,
+[0:18:40] the team responsible for the administration of the audit,
+[0:18:44] and also have contributors set for key personnel responsible in the audit's undertaking.
+[0:18:51] From there, assessments can be set up as many as is required in order for the fulfilment of
+[0:18:58] this audit. Any assessments created are visualised at the bottom of the audit and can be accessed
+[0:19:05] straight out of that record. In the assessments themselves the assessment type can be allocated
+[0:19:15] as can the assessing department, the department being assessed, the location the department
+[0:19:23] being assessed will be taken place at, the responsible manager and lead assessor.
+[0:19:31] As we get into planning the assessment we can define the audit's assessment purpose and scope
+[0:19:37] as well as the methodology and approach.
+[0:19:40] We can define the date issued to start as well as the end date,
+[0:19:45] define our assessment team,
+[0:19:48] and also create as many objectives or checklists as needs be.
+[0:19:53] Checklists are all fully configurable and can be managed
+[0:19:56] via the administrators of the system.
+[0:19:59] Completing checklists are nice and straightforward,
+[0:20:04] that each of them can be accessed via the assessment itself
+[0:20:08] and information provided on the assessment will flow onto the checklists as needed,
+[0:20:14] including the template that this is for and the description associated with it.
+[0:20:21] The audit checklist will show which audit it came from
+[0:20:25] and scrolling down you can see a list of all of the questions associated with it.
+[0:20:30] Both the left-hand side and right-hand side navigation panels can be minimized in order
+[0:20:34] to more clearly view the checklist and each question associated with it comes with its own set
+[0:20:41] ratings, again fully determined, fully customizable by the company's administrators. Each question
+[0:20:51] associated with the checklist can have additional information associated with it, be that in the
+[0:20:58] form of a requirements clause or a defined attachment helping to guide the end user to
+[0:21:05] respond to the question appropriately. Findings can also be raised against the checklist straight
+[0:21:13] from within the grid itself and can be viewed in their entirety from within the findings column
+[0:21:20] of the grid. To round out section one of our demonstration we'll be taking a look at the
+[0:21:26] system's ability to manage risk. This is done by creating a risk register as you can see on
+[0:21:33] screen that can be broken down into different categorizations of risk and have supporting
+[0:21:38] information associated with those risks available for view. The supporting information viewed alongside
+[0:21:45] the risks themselves are fully determined by the business. To access a risk item simply click on it
+[0:21:53] from within the register. Doing so takes you straight into that record where you can see
+[0:22:02] the category, type and function associated with that risk, the statement of risk,
+[0:22:08] The owning organization assigned, the risk owner, as well as the accountable person.
+[0:22:15] As you scroll down into the record itself, you're able to see the latest risk assessment and what that outcome is in terms of the strategy that was applied.
+[0:22:29] The current risk rating in terms of both its rating and the score, as well as the recurrent schedule for the risk assessment.
+[0:22:40] This recurrent schedule kicks off a brand new assessment after that period of time has passed.
+[0:22:47] Much in the same way that audit checklists are associated with the audits they've been assigned to,
+[0:22:59] so are risk assessments tied to the risk items.
+[0:23:03] By clicking on the risk assessment itself, we can go straight into that record
+[0:23:07] and get a full view as to the risk analysis that was conducted.
+[0:23:12] A user can see what was done at each stage of the workflow by simply scrolling down the
+[0:23:17] record with some key areas of note being the pre-mitigated risk, i.e. what the risk was
+[0:23:23] prior to the assessment, the response itself, including the strategy applied, what action
+[0:23:31] items came out of the assessment, as well as any risk-related tasks, and finally what
+[0:23:38] the residual risk allocated to it was and can be viewed from the bottom of the risk item itself.
+[0:23:47] Additionally, any action items raised during an assessment are also available from the risk
+[0:23:53] register item as well as any safety reports that have been assigned to this risk item.
+[0:24:01] From one photo of a broken guard to a briefing for your leadership team
+[0:24:05] with every record written into IdeaGen Aviation Safety.
+[0:24:11] You've found a belt loader at stand 14
+[0:24:13] with its guard panel missing.
+[0:24:15] Take a photo and tell Mazlan you need to report it.
+[0:24:19] It reads the picture for you.
+[0:24:21] It spots the exposed chain drive and the missing guard,
+[0:24:24] then asks only what a photo can't show.
+[0:24:27] Where, when, and what you did about it.
+[0:24:30] You don't have to type.
+[0:24:31] Switch on voice mode and just tell it what happened.
+[0:24:41] It follows up on who was involved
+[0:24:43] and whether this counts as a near miss.
+[0:24:53] You give it a name and a classification
+[0:25:03] and it finds the site and the flight for itself.
+[0:25:06] Then it checks with you first.
+[0:25:08] Nothing goes into the system until you say yes.
+[0:25:21] The records in idea gen aviation safety
+[0:25:24] with the flight, the stand
+[0:25:26] and your immediate action all in place.
+[0:25:32] Then ask whether it's happened before.
+[0:25:35] Mazlan searches your records for trends.
+[0:25:42] It finds one almost identical
+[0:25:44] At stand nine back in July, still at investigation results.
+[0:25:49] Same missing guard, same chain drive, same hire equipment.
+[0:25:53] Two near misses in four months is a pattern
+[0:25:56] and it tells you so.
+[0:25:57] Ask for a root cause analysis on the July incident.
+[0:26:05] Mazlan guides you through the investigation,
+[0:26:07] asking questions that dig deeper into the root cause
+[0:26:10] and making suggestions along the way.
+[0:26:13] A replacement loader with no management of change.
+[0:26:31] ownership nobody was clear on.
+[0:26:33] It lands on the root cause and maps it to the root cause
+[0:26:36] codes in your system of record.
+[0:26:47] You confirm the codes.
+[0:26:58] It files the analysis against the July investigation.
+[0:27:19] Now the actions.
+[0:27:31] Mazlan suggests two, built from that root cause,
+[0:27:34] a written procedure for accepting higher equipment
+[0:27:37] and a daily pre-use check on every loader, owned or hired.
+[0:27:42] It asks who'll own them.
+[0:27:55] You name the owner and ask what dates it would suggest.
+[0:28:04] It suggests a date for each.
+[0:28:10] Because this is a repeat, it recommends critical priority.
+[0:28:16] You always have the final say.
+[0:28:30] Confirm and it creates both actions.
+[0:28:45] Each one's an idea-gen aviation safety
+[0:28:47] with an owner and a due date.
+[0:28:51] So did anyone check the replacement loader
+[0:28:53] before it went out?
+[0:28:54] Ask Mazlan to look back six months
+[0:28:57] for any management of change on higher equipment.
+[0:29:02] It finds none, not for the July loader
+[0:29:05] and not for the one at Stand 14.
+[0:29:12] Use the trends and insights Mazlan finds
+[0:29:14] to improve your risk management.
+[0:29:16] Upload your belt loading risk assessment
+[0:29:18] and ask what it's missing.
+[0:29:22] Mazlan reads it against everything it's found today.
+[0:29:26] There's no hazard for unguarded moving parts at all.
+[0:29:29] Another hazard's rated too low,
+[0:29:31] the controls have never been checked
+[0:29:33] and the review is 68 days overdue.
+[0:29:43] Ask it to draft the missing hazard.
+[0:29:52] And it writes it in your assessment's own format,
+[0:29:55] rated and cross-referenced to both incidents.
+[0:30:06] Square that risk sits on your five by five matrix
+[0:30:09] and Mazlan maps it.
+[0:30:12] 15 and high today.
+[0:30:15] 10 once the new controls are in.
+[0:30:17] Still high because a chain drive stays catastrophic
+[0:30:20] whatever the controls.
+[0:30:23] Ask Mazlan to show it as a bow tie.
+[0:30:26] It draws one from the investigation,
+[0:30:28] with every threat, barrier, and consequence.
+[0:30:32] And it shows which barriers failed.
+[0:30:37] It's still yours to shape.
+[0:30:39] Open the editor and rearrange it.
+[0:30:50] Then save your own version.
+[0:30:55] To check the fix-holds, ask for an audit checklist.
+[0:31:03] Mazlan builds one from the EASA Part 145 requirements
+[0:31:07] in your company's regulations,
+[0:31:09] with a reference, a finding,
+[0:31:11] and evidence for every question.
+[0:31:13] It's a Word document with every source it used.
+[0:31:17] Last, the people who need to act.
+[0:31:20] Ask for a safety bulletin to your senior leadership team.
+[0:31:34] Mazlan pulls in everything from today,
+[0:31:37] the incidents, the root cause, the actions
+[0:31:39] and the risk position into a Word document
+[0:31:42] that's ready to send.
+[0:31:46] One photo in.
+[0:31:47] Outcome the record, the root cause,
+[0:31:50] the actions and the briefing.
+[0:31:52] Mazlan assists and you always decide.
+[0:32:08] Okay, I hope you enjoyed that as a two-part demonstration, so quite a lot of questions here,
+[0:32:15] so please just keep me coming in. We'll get through as many as we can, so we'll spend a good
+[0:32:21] 15 to 20 minutes on questions, so let's make a start. Okay, a question just came in there
+[0:32:30] and it was relevant to what you were seeing with Mazlan near the end in terms of can you
+[0:32:36] advise where there's a part for the application of an MRO. So you saw near the end there,
+[0:32:42] the part 145 checklist that was produced. So what you saw during the demonstration was
+[0:32:49] aimed more for an airline, so in their safety report, auditing, risk management,
+[0:32:53] but that's no same principles can be applied to where it's an MRO, a helicopter organisation,
+[0:32:59] a ground handler, so we work across all the domains. The solution is then configured
+[0:33:04] to the domain that you work in. So in terms of an MRO, you would create your your engineering
+[0:33:11] safety report, your technical safety report, your hazard report, whatever types of reports that you
+[0:33:16] want to, an aviation report for example, is made different reports as you wish to create,
+[0:33:22] auditing you then audit against the MRO standards where it's part 145, part M, etc,
+[0:33:27] depending on which which country you're in obviously. And in terms of risk management,
+[0:33:32] you know, whatever types of risks that you're operating within your hangar environment,
+[0:33:37] your line, your base maintenance environment, whatever it may be. Okay, so the system, yeah,
+[0:33:43] we have, like I said in the introduction, we have circa 250 aviation organizations and then
+[0:33:50] another circa 250 airport organizations of the 250 aviation organizations, we probably hold
+[0:33:57] around 50 MROs. Okay so the system is configurable and usable within the MRO environment. So thanks
+[0:34:05] for the question, I won't mention who it was but yeah thanks for that question, there's a few more
+[0:34:09] from the same person so I'll just go to that next one. Is the root cause based on HVACs? Okay so
+[0:34:19] again the system's configurable, whichever taxonomy, terminology that you want to use,
+[0:34:24] So HVACS is an option, as is the Boeing Media one, in terms of an MRO environment.
+[0:34:32] And then throughout the system, all the kind of drop-down fields, all the
+[0:34:36] classifications, taxonomies, codes are configurable. So if you're operating within Europe,
+[0:34:42] you want to use the ASA taxonomy for the ASA 376 safety reporting, then you can do,
+[0:34:49] but if you operate in the Far East, then you have a different taxonomy or in the States,
+[0:34:54] and you have the ASAP taxonomy, the SIS taxonomy, that's fine, it's all configurable from the system.
+[0:35:03] Okay, thanks for those two questions, we're the same person, I'll jump to someone else.
+[0:35:09] Okay, Kai and I do, sorry, does the system do management of change risk evaluations in the
+[0:35:15] risk module? So in the first part of the Presentations Act didn't show you management
+[0:35:20] of change, you just looked at risk assessments in terms of proactive risk assessment management,
+[0:35:25] but in the Maslan or Gen2GI presentation Bethany did touch on change control, change management.
+[0:35:35] So as an additional module within the system some customers separate as a different module
+[0:35:41] some customers include it within the risk management module it depends on your approach
+[0:35:46] to change management but the change management workflow is configurable to how you manage
+[0:35:50] your changes, to small changes, to large, introducing a new, for example, into your
+[0:35:56] operation. So yes, the answer is yes, there is a change management module in the solution.
+[0:36:05] Thank you for that question. Let me just clean up the ones I've asked.
+[0:36:17] Okay, what rust magic is contained within the system? Okay, so configurable again,
+[0:36:24] And so you would have saw, I think it was IKO 5x5 matrix or ASA 5x5 matrix, but essentially
+[0:36:30] we can configure any matrix into this ocean.
+[0:36:33] So typically we will see the IKO 5x5 one being used for the reactive risk process approach.
+[0:36:40] Additionally, the ASA ERC matrix is used quite frequently as well, not just for European
+[0:36:46] customers.
+[0:36:47] And then for the risk assessment module, the proactive approach,
+[0:36:54] you can also cater for the CEDA matrix and then whatever other types of matrix
+[0:36:59] a customer may use.
+[0:37:01] What we also see is a multiple perspective risk matrix.
+[0:37:04] So not just looking at, for example, safety, perhaps looking at the impact on environment,
+[0:37:09] reputation, security, cyber security.
+[0:37:13] There's more and more coming under the scope now of a run a vision safety management system.
+[0:37:19] So it's not just looking at safety, but could be expanding to other elements.
+[0:37:25] Okay, so we have some AI questions. Not surprised there. Okay.
+[0:37:40] The database from which the AI learns from is based on all the other operators or are they only specific for the user database?
+[0:37:51] Okay, great question. I get asked that every time we represent our AI-medied solutions. So
+[0:38:00] note doesn't, okay, it's not learning from our other customers or looking randomly into the internet.
+[0:38:09] Okay, so it will only learn on the customer's own data. So could it one day, let's say we have
+[0:38:20] whatever 200 customers, could it then use all that other data to learn? Yeah, of course it could,
+[0:38:26] but that's not what we do. Obviously we need to go through a lot of kind of process and confidentiality
+[0:38:32] etc to do that, but no, that's not on our plans at the moment. We're not trying to be
+[0:38:37] an industry SMS data retriever. So yeah, the answer is it only learns on the customer's
+[0:38:46] own data. There's another question here related to that in terms of can we import in our historical
+[0:38:54] data? Okay so again the answer to that is yes. So to help that learning process we might implement
+[0:39:05] or import the last five years, the last seven years, the last three years of data into this
+[0:39:10] solution. So we're actually doing that with two customers at the moment. They're both from
+[0:39:15] two very different regions and they both have two different regulation requirements of how much
+[0:39:20] data they need to hold in the system. Okay, so one of the customers are doing the last three years,
+[0:39:25] the other one is doing the last seven years. Okay, and that will obviously then help you
+[0:39:30] with a running start for the AI to learn from because you have that historical data.
+[0:39:38] Okay, okay, is another similar question regarding AI capabilities embedded in the solution? Are
+[0:39:51] the models already pre-trained? Okay, so similar type of question. So no, they're not pre-trained.
+[0:40:01] We use the term that AI is grounded and it's grounded in your data and then your document set
+[0:40:08] as well. So that's something I never mentioned previously. So we ground it in your regulations,
+[0:40:15] your SOPs, your manuals. So when we're doing that implementation, you would provide us
+[0:40:20] as all the documents that you want to ground the AI.
+[0:40:24] So how does AI make the decisions based on the documents,
+[0:40:27] the regulations that you provide us?
+[0:40:31] And then, yes, it will learn from the historical data
+[0:40:34] and the data moving forward as put into the system.
+[0:40:41] There's a second part of that question
+[0:40:42] about assess risk ERC, okay,
+[0:40:45] so the Event Risk Classification Matrix.
+[0:40:47] So yes, that's one of our main use cases
+[0:40:51] when you get a safety report into the system, okay, it's going to then look at the last three years,
+[0:40:56] seven years, whatever you have in the system, and it will help do that initial classification
+[0:41:01] using whatever tax on me you have and that initial risk assessment. So in this case,
+[0:41:06] it would use the ERC matrix and provide you a score based on your historical data.
+[0:41:12] Okay, okay, so how safe is the data when prompting the AI? Does the AI keep organisational
+[0:41:29] data safe. Okay, so I've said a few times it's obviously it's just your data okay that the AI is
+[0:41:36] looking at. We recently achieved the very new certification for ISO around AI so we achieved
+[0:41:44] that just last month and then and then the data is this solution that you saw today is hosted in
+[0:41:53] AWS. So it's the AWS security plus for our North American colleagues where it also is FedRAMP
+[0:42:01] approved. Okay so that's a huge effort to get us any type of solution FedRAMP approved
+[0:42:07] but it's then not the benefits aren't just then for the North American customer base and that then
+[0:42:12] expands all the different control security controls we've put in place yeah is then
+[0:42:17] can be used for other implementation not just the ones that are held in the FedRAMP
+[0:42:22] environment. Okay, some good questions, a few more. Okay, quite a lot of questions coming in now,
+[0:42:36] so I don't think we'll get to them all, but let's try and change. Can I use a demo application? Okay,
+[0:42:43] so post this event, our teams will be in touch with you, and then obviously we need to understand
+[0:42:49] where you are in the buying process etc before we just provide sandbox environments to this ocean.
+[0:43:00] Okay does the system provide APIs to crew planning software? Okay FDM fatigue? Okay so you saw early
+[0:43:10] on in the presentation from Zach when he selected a flight number and it automatically pulled in
+[0:43:17] some details whether it's aircraft type, model, captain flying etc and I think actually Bethany
+[0:43:24] also touched on that during her as well she just put in the flight number and it pulled in more
+[0:43:28] details okay so that's a typical integration that we do with systems like AIMS okay so any type
+[0:43:35] of roster and flight planning system in terms of integrating to FDM solutions so there's
+[0:43:42] quite a lot of air out in the market we've done quite a few of them predominantly it's
+[0:43:46] It's a push integration from that FDM solution.
+[0:43:49] So you have, you have an exceedance in your FDM software,
+[0:43:54] a hard landing, 7G landing, that's a bit too much,
+[0:43:58] but you have a hard landing and you want to push it into the SMS system
+[0:44:02] to support and perhaps a safety report that's been raised
+[0:44:06] by the flight crew. The other type of integration is the
+[0:44:10] kind of the pull integration. So you do have the hard landing
+[0:44:13] safety report from the captain but you want to see the FDM data so it just pulls
+[0:44:18] in the relevant fields from from that window of the event. And likewise fatigue
+[0:44:24] issues as well so this solution is not a fatigue risk management solution it can
+[0:44:29] integrate to it you can push or pull fatigue safety reports into the
+[0:44:34] solution. Okay can Maslan create checklists for safety and quality
+[0:44:54] the audits for all departments, okay?
+[0:44:59] So I mentioned the system would be,
+[0:45:01] and Maslan would be grounded in the regulations
+[0:45:03] you operate to.
+[0:45:04] So whatever those regulations are within your restriction,
+[0:45:07] okay, so you would tell us which regulations it is,
+[0:45:12] and then Maslan can help you create checklists.
+[0:45:14] You can obviously provide checklists
+[0:45:17] for certain checklists that are published and controlled.
+[0:45:19] We will manage them for you,
+[0:45:21] but the ones that are perhaps unique to your organization,
+[0:45:24] you can create them,
+[0:45:25] you can then put them into the system.
+[0:45:27] But then once Mazlan has all that information,
+[0:45:31] as monitors to the external regulations as they change,
+[0:45:34] you can challenge your Mazlan to create your gap analysis,
+[0:45:38] give me a new checklist based on the changes
+[0:45:40] to that regulation that you're monitoring.
+[0:45:47] Okay, I'll just check.
+[0:45:56] There's a question here, looks like from a customer.
+[0:45:59] How can we, how can we as an MRO use this application as we are using the KubePulse system?
+[0:46:06] Okay, so KubePulse is our, essentially our version one SMS solution, our version two solution, which was Corism.
+[0:46:13] And now this is our version three solution, idea generation safety.
+[0:46:18] So this is something we can explore directly about how we can migrate you from essentially that version one to the, to the version three.
+[0:46:25] So that's something you would need to talk to your account manager about making further
+[0:46:29] explore that.
+[0:46:30] But as I answered earlier, the system will cater for an MRO, we would just confer it
+[0:46:36] to meet your MRO SMS and quality requirements.
+[0:46:47] Someone has asked, is it expensive?
+[0:46:49] Okay, so it all depends on the size of your organization and the scope of your organization
+[0:46:56] how much configuration you need to do to the system.
+[0:47:01] The system is not bespoke,
+[0:47:03] so it's not customizable, it's configurable,
+[0:47:06] so there's a big difference there,
+[0:47:08] and that reduced the cost.
+[0:47:10] If it's 100% bespoke, you're implementing a solution,
+[0:47:15] I won't mention the types of solutions
+[0:47:16] that you would be implementing,
+[0:47:17] but it's not 100% bespoke.
+[0:47:20] It's configurable to meet your requirements,
+[0:47:23] and that reduces the cost, it's a cost solution.
+[0:47:26] so configurable off the shelf.
+[0:47:32] Okay, so there's still a few more questions,
+[0:47:38] but just for time, we've only done 20 minutes of questions.
+[0:47:41] So thank you for your questions.
+[0:47:44] Thank you, thank you for your participation.
+[0:47:48] Our teams will follow up with you
+[0:47:49] and some of the questions that haven't been answered also.
+[0:47:51] So thank you all for your time
+[0:47:53] and have a good day and hope to hear from you all soon.
+[0:47:57] Thank you.
