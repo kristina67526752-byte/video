@@ -25,6 +25,14 @@ paths:
       x-yc-apigateway-integration:
         type: http
         url: АДРЕС_SUPABASE/{path}
+        # Без этих строк шлюз не передаёт в Supabase заголовки (apikey, Authorization)
+        # и параметры запроса — вход падает с ошибкой «No API key found in request».
+        headers:
+          '*': '*'
+          Host: ''
+        omitEmptyHeaders: true
+        query:
+          '*': '*'
         timeouts:
           connect: 5
           read: 30
