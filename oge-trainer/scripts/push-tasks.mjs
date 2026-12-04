@@ -58,11 +58,39 @@ function validate(data) {
   return errors;
 }
 
+// Порции поменьше и повтор при обрыве: у части сетей крупные запросы к supabase.co обрываются («fetch failed»).
+const MAX_ROWS = 40;
+const MAX_BYTES = 150_000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function batches(rows) {
+  const out = []; let cur = []; let size = 0;
+  for (const r of rows) {
+    const n = Buffer.byteLength(JSON.stringify(r));
+    if (cur.length && (cur.length >= MAX_ROWS || size + n > MAX_BYTES)) { out.push(cur); cur = []; size = 0; }
+    cur.push(r); size += n;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
 async function upsert(sb, table, rows) {
-  for (let i = 0; i < rows.length; i += 200) {
-    const { error } = await sb.from(table).upsert(rows.slice(i, i + 200), { onConflict: 'id' });
-    if (error) throw new Error(`${table}: ${error.message}`);
-    process.stdout.write(`\r  ${table}: ${Math.min(i + 200, rows.length)} / ${rows.length}`);
+  let done = 0;
+  for (const part of batches(rows)) {
+    for (let attempt = 1; ; attempt++) {
+      let msg = null;
+      try {
+        const { error } = await sb.from(table).upsert(part, { onConflict: 'id' });
+        if (error) msg = error.message;
+      } catch (e) { msg = String(e.message || e); }
+      if (!msg) break;
+      const network = /fetch failed|network|ECONNRESET|ETIMEDOUT|socket|terminated|timeout/i.test(msg);
+      if (!network || attempt >= 6) throw new Error(`${table}: ${msg}`);
+      process.stdout.write(`\n  связь оборвалась, повторяю (${attempt} из 5)…`);
+      await sleep(2000 * attempt);
+    }
+    done += part.length;
+    process.stdout.write(`\r  ${table}: ${done} / ${rows.length}        `);
   }
   process.stdout.write('\n');
 }
