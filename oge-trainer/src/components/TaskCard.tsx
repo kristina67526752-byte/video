@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useApp } from '../context/AppContext';
 import type { ChoiceOption, MatchingOptions, Solution, Task } from '../lib/types';
 import type { TaskState } from '../lib/progress';
-import { dateTime, formatAnswer } from '../lib/progress';
+import { canReveal, dateTime, formatAnswer } from '../lib/progress';
 import { isMulti, multiItems, normalizeAnswer, prepareAnswer, sortDigits } from '../lib/answers';
 import { subjectOf } from '../lib/types';
 import Md, { Inline } from './Md';
@@ -15,8 +15,11 @@ export function Prompt({ text }: { text: string }) {
   return <>{parts.map((p, i) => <span key={i}>{p}{i < parts.length - 1 && <span className="gap">______</span>}</span>)}</>;
 }
 
-export default function TaskCard({ task, state, solution, onSolution, highlight }: Props) {
+export default function TaskCard({ task, state, solution: rawSolution, onSolution, highlight }: Props) {
   const { api, addAttempt, profile } = useApp();
+  // Ответ и разбор открываются после верного ответа или второй ошибки (преподавателю — сразу).
+  const revealed = profile?.role === 'teacher' || canReveal(state);
+  const solution = revealed ? rawSolution : undefined;
   const last = state?.attempts[state.attempts.length - 1];
   const [value, setValue] = useState<string>(last?.answer ?? '');
   const [result, setResult] = useState<{ correct: boolean; items: boolean[]; score: number; max: number } | null>(
@@ -51,7 +54,7 @@ export default function TaskCard({ task, state, solution, onSolution, highlight 
       const sent = prepareAnswer(task, value);
       const r = await api.checkAnswer(task.id, sent);
       setResult({ correct: r.correct, items: r.items || [], score: r.score, max: r.max_score });
-      onSolution({ task_id: task.id, answers: r.answers, explanation: r.explanation });
+      if (r.answers && r.answers.length) onSolution({ task_id: task.id, answers: r.answers, explanation: r.explanation });
       setShowExpl(!r.correct);
       addAttempt({ id: Date.now(), user_id: profile!.id, task_id: task.id, section_id: task.section_id, answer: sent,
         is_correct: r.correct, score: r.score, max_score: r.max_score, created_at: new Date().toISOString() });
@@ -168,10 +171,12 @@ export default function TaskCard({ task, state, solution, onSolution, highlight 
       {error && <div className="alert bad">{error}</div>}
       {checked && (
         <div className={'verdict ' + tone}>
-          {result!.correct ? '✓ Верно!' : task.kind === 'matching' ? '✗ Есть ошибки — разберём' : '✗ Неверно — разберём решение'}
+          {result!.correct ? '✓ Верно!' : !solution ? (task.kind === 'matching' ? '✗ Есть ошибки — попробуйте ещё раз' : '✗ Неверно — попробуйте ещё раз')
+            : task.kind === 'matching' ? '✗ Есть ошибки — разберём' : '✗ Неверно — разберём решение'}
           {solution && <button className="link" onClick={() => setShowExpl(!showExpl)}>{showExpl ? 'Скрыть разбор' : 'Показать разбор'}</button>}
         </div>
       )}
+      {checked && !result!.correct && !solution && <p className="muted small hint-next">Правильный ответ и разбор появятся после второй попытки.</p>}
       {checked && showExpl && solution && <Explanation task={task} answers={solution.answers} explanation={solution.explanation} />}
       {tries > 0 && (
         <div className="history">

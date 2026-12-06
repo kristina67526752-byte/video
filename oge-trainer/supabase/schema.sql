@@ -144,6 +144,8 @@ declare
   v_items  jsonb := '[]'::jsonb;
   a        text;
   i        int;
+  v_wrong  int := 0;
+  v_reveal boolean := false;
 begin
   if auth.uid() is null then raise exception 'Нужно войти в аккаунт'; end if;
   if p_answer is null or length(trim(p_answer)) = 0 then raise exception 'Пустой ответ'; end if;
@@ -177,12 +179,20 @@ begin
          current_passage_id = t.passage_id, current_task_id = t.id
    where id = auth.uid();
 
+  -- Правильный ответ и разбор — только после верного ответа или второй ошибки (преподавателю — всегда).
+  select count(*) into v_wrong from public.attempts
+   where user_id = auth.uid() and task_id = t.id and not is_correct;
+  v_reveal := v_ok or v_wrong >= 2 or public.is_teacher()
+              or exists (select 1 from public.attempts where user_id = auth.uid() and task_id = t.id and is_correct);
+
   return jsonb_build_object('correct', v_ok, 'score', v_score, 'max_score', v_max,
-                            'answers', t.answers, 'explanation', t.explanation, 'items', v_items);
+                            'answers', case when v_reveal then t.answers else '[]'::jsonb end,
+                            'explanation', case when v_reveal then t.explanation else '' end,
+                            'items', v_items, 'revealed', v_reveal);
 end;
 $$;
 
--- Разборы для заданий, которые пользователь уже решал (или для преподавателя — любые).
+-- Разборы для заданий, которые пользователь решил верно или в которых ошибся дважды (преподавателю — любые).
 create or replace function public.get_solutions(p_task_ids text[], p_user uuid default null)
 returns table (task_id text, answers jsonb, explanation text)
 language sql stable security definer set search_path = public as $$
@@ -191,7 +201,8 @@ language sql stable security definer set search_path = public as $$
    where t.id = any (p_task_ids)
      and (
        public.is_teacher()
-       or exists (select 1 from public.attempts a where a.task_id = t.id and a.user_id = auth.uid())
+       or exists (select 1 from public.attempts a where a.task_id = t.id and a.user_id = auth.uid() and a.is_correct)
+       or (select count(*) from public.attempts a where a.task_id = t.id and a.user_id = auth.uid() and not a.is_correct) >= 2
      );
 $$;
 

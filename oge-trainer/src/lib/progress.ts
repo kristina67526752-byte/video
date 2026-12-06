@@ -30,6 +30,13 @@ export function countFor(tasks: Task[], states: Map<string, TaskState>): Counts 
   return c;
 }
 
+/** Правильный ответ и разбор показываем после верного ответа или после второй ошибки. */
+export const REVEAL_AFTER_WRONG = 2;
+export function canReveal(state: TaskState | undefined): boolean {
+  if (!state) return false;
+  return state.attempts.some((a) => a.is_correct) || state.attempts.filter((a) => !a.is_correct).length >= REVEAL_AFTER_WRONG;
+}
+
 export function pct(a: number, b: number): number { return b ? Math.round((a / b) * 100) : 0; }
 
 export interface Index {

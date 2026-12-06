@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { countFor, pct } from '../lib/progress';
+import { canReveal, countFor, pct } from '../lib/progress';
 import type { Solution } from '../lib/types';
 import { SUBJECTS, subjectOf } from '../lib/types';
 import { ProgressBar, Legend } from '../components/ProgressBar';
@@ -83,7 +83,7 @@ export default function StatsPage() {
           <div className="error-list">
             {shown.map(({ t, s }) => {
               const sec = index.sectionById.get(t.section_id);
-              const sol = solutions[t.id];
+              const sol = profile?.role === 'teacher' || canReveal(s) ? solutions[t.id] : undefined;
               return (
                 <div key={t.id} className="card error-item">
                   <div className="error-head">

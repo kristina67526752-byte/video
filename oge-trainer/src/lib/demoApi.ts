@@ -71,12 +71,15 @@ export function createDemoApi(): Api {
       write(K.attempts, [...all, att]);
       updateUser(u.id, { last_active_at: att.created_at, current_section_id: t.section_id, current_passage_id: t.passage_id, current_task_id: t.id });
       bus.dispatchEvent(new CustomEvent('attempt', { detail: att }));
-      return { correct: ok, score, max_score: max, answers: t.answers, explanation: t.explanation, items };
+      const mine = [...all, att].filter((a) => a.user_id === u.id && a.task_id === t.id);
+      const reveal = u.role === 'teacher' || mine.some((a) => a.is_correct) || mine.filter((a) => !a.is_correct).length >= 2;
+      return { correct: ok, score, max_score: max, answers: reveal ? t.answers : [], explanation: reveal ? t.explanation : '', items };
     },
     async getSolutions(ids): Promise<Solution[]> {
       const u = me(); if (!u) return [];
-      const mine = new Set(attempts().filter((a) => a.user_id === u.id).map((a) => a.task_id));
-      return ids.filter((id) => u.role === 'teacher' || mine.has(id)).map((id) => tasks.get(id)).filter(Boolean)
+      const my = attempts().filter((a) => a.user_id === u.id);
+      const open = (id: string) => my.some((a) => a.task_id === id && a.is_correct) || my.filter((a) => a.task_id === id && !a.is_correct).length >= 2;
+      return ids.filter((id) => u.role === 'teacher' || open(id)).map((id) => tasks.get(id)).filter(Boolean)
         .map((t) => ({ task_id: t!.id, answers: t!.answers, explanation: t!.explanation }));
     },
     async touch(sectionId, passageId) {
