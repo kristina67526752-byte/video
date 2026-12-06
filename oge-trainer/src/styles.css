@@ -303,3 +303,6 @@ label.check input { width: 16px; height: 16px; }
   .brand-text { display: none; }
   .subject-switch button { padding: 5px 9px; }
 }
+.ru-steps { list-style: none; padding-left: 0; }
+.ru-steps li { margin: 3px 0; }
+.ru-steps b.ins { color: var(--primary); }
