@@ -1,201 +1,208 @@
 #!/usr/bin/env python3
 """
-ПУЧКОВО-ПЛАЗМЕННАЯ НЕУСТОЙЧИВОСТЬ — ПРОСТАЯ ВЕРСИЯ. Все величины в СИ.
+ПУЧКОВО-ПЛАЗМЕННАЯ НЕУСТОЙЧИВОСТЬ: простая модель. Все величины в СИ.
 
-Как запустить (нужны numpy, scipy, matplotlib):
-    python3 beam_plasma_simple.py           окно «Пучок в плазме»
-    python3 beam_plasma_simple.py --dust    окно «Пылевая плазма» (опыт PK-4 на МКС)
-    python3 beam_plasma_simple.py --test    автоматические проверки
+Запуск (нужны numpy и matplotlib):
+    python3 beam_plasma_simple.py           окно 1: пучок электронов в плазме
+    python3 beam_plasma_simple.py --dust    окно 2: пылевая плазма (опыт PK-4 на МКС)
+    python3 beam_plasma_simple.py --test    6 автоматических проверок
 
-Что делает программа
-    Через плазму летит пучок быстрых электронов. В плазме сама собой появляется и растёт
-    электрическая волна. Программа считает это двумя способами:
-      1) ТЕОРИЯ: решает одно уравнение и находит, как быстро растёт волна (инкремент γ);
-      2) РАСЧЁТ ЧАСТИЦ: двигает 131 072 частицы в их общем электрическом поле.
-    Если оба способа дают одно и то же γ — расчёту можно верить и дальше, где теории нет:
-    там видно, как электроны застревают в волне и рост останавливается.
-    Второе окно — то же самое в пылевой плазме: поток ионов раскачивает волны в облаке пыли.
+ЧТО МОДЕЛИРУЕМ
+    Окно 1. Кусок плазмы длиной 8,55 см. В нём неподвижные ионы, электроны плазмы
+    (сначала стоят) и редкий пучок быстрых электронов (летит со скоростью 10⁷ м/с).
+    Модель одномерная (1D): всё зависит только от одной координаты x, вдоль пучка.
+    Поперёк пучка всё одинаково. Концы куска склеены в кольцо.
+    Вопрос: почему в плазме сама вырастает волна и почему она перестаёт расти.
+    Окно 2. То же явление в пылевой плазме: поток ионов раскачивает волны в облаке
+    заряженных пылинок (опыт PK-4 на Международной космической станции).
 
-Разделы файла
+КАК СЧИТАЕМ (в каждом окне двумя способами)
+    Теория: одно уравнение даёт скорость роста волны γ.
+    Расчёт частиц (метод PIC): двигаем частицы в их общем электрическом поле.
+    Если γ совпадает, расчёту можно верить и дальше, где теории уже нет.
+
+РАЗДЕЛЫ ФАЙЛА
     1. Постоянные
-    2. Теория для пучка: дисперсионное уравнение и инкремент γ
-    3. Расчёт частиц для пучка (метод частиц в ячейках, PIC)
+    2. Пучок: теория
+    3. Пучок: расчёт частиц
     4. Пылевая плазма: теория и расчёт частиц
     5. Окна с графиками
     6. Проверки и запуск
 
-Литература
-    [1] Ахиезер А. И., Файнберг Я. Б. // ДАН СССР. 1949. Т. 69. С. 555 — дисперсионное уравнение.
+ЛИТЕРАТУРА
+    [1] Ахиезер А. И., Файнберг Я. Б. ДАН СССР. 1949. Т. 69. С. 555: уравнение для пучка.
     [2] Александров А. Ф., Богданкевич Л. С., Рухадзе А. А. Основы электродинамики плазмы.
-        М.: Высшая школа, 1988 — вывод уравнения, яма волны.
-    [3] O'Neil T. M., Winfrey J. H., Malmberg J. H. // Phys. Fluids. 1971. V. 14. P. 1204 —
+        М.: Высшая школа, 1988: вывод уравнения, яма волны.
+    [3] O'Neil T. M., Winfrey J. H., Malmberg J. H. Phys. Fluids. 1971. V. 14. P. 1204:
         захват электронов волной и остановка роста.
-    [4] Birdsall C. K., Langdon A. B. Plasma Physics via Computer Simulation. 1991 —
-        метод частиц; пучковая неустойчивость — разделы 5-10…5-12; «тихий старт» — глава 16.
-    [5] Фортов В. Е. и др. Пылевая плазма // УФН. 2004. Т. 174. С. 495 — теория пылевых волн.
-    [6] Jaiswal S. и др. // Phys. Plasmas. 2018. V. 25. 083705 — условия и измерения PK-4 на МКС.
-    [7] Epstein P. S. // Phys. Rev. 1924. V. 23. P. 710 — трение пылинки о газ.
-    [8] Rosenberg M. // J. Vac. Sci. Technol. A. 1996. V. 14. P. 631 — ионы с учётом
-        столкновений с газом (модель BGK: Bhatnagar, Gross, Krook // Phys. Rev. 1954).
-    [9] Matthews L. S. и др. // J. Plasma Phys. 2021. V. 87. 905870618 — скорость ионов неона.
+    [4] Birdsall C. K., Langdon A. B. Plasma Physics via Computer Simulation. 1991:
+        метод частиц в ячейках; пучок в плазме: разделы 5-10, 5-11, 5-12.
+    [5] Фортов В. Е. и др. Пылевая плазма. УФН. 2004. Т. 174. С. 495: пылевая плазма и её волны.
+    [6] D'Angelo N., Merlino R. L. Planet. Space Sci. 1996. V. 44. P. 1593:
+        поток ионов раскачивает волны пыли; ионы как жидкость, с трением о газ.
+    [7] Jaiswal S. и др. Phys. Plasmas. 2018. V. 25. 083705: условия и измерения PK-4 на МКС.
+    [8] Epstein P. S. Phys. Rev. 1924. V. 23. P. 710: трение пылинки о газ.
+    [9] Matthews L. S. и др. J. Plasma Phys. 2021. V. 87. 905870618: скорость ионов неона.
 """
 import argparse
 import sys
+import textwrap
 
 import numpy as np
-from scipy.optimize import brentq
-from scipy.special import ndtri, wofz
 
 # =============================================================================
 # 1. ПОСТОЯННЫЕ
 # =============================================================================
-E_CHARGE = 1.602176634e-19    # заряд электрона по модулю, Кл
+E_CHARGE = 1.602176634e-19    # заряд электрона (по модулю), Кл
 M_E = 9.1093837015e-31        # масса электрона, кг
-EPS0 = 8.8541878128e-12       # электрическая постоянная, Ф/м
+EPS0 = 8.8541878128e-12       # электрическая постоянная ε₀, Ф/м
 K_B = 1.380649e-23            # постоянная Больцмана, Дж/К
 AMU = 1.66053906660e-27       # атомная единица массы, кг
 
 
 def plasma_frequency(n, m=M_E, q=E_CHARGE):
-    """Плазменная частота ω_p = √(n q²/(ε₀ m)), рад/с: так быстро колеблются
-    частицы с концентрацией n, зарядом q и массой m, если их сдвинуть."""
+    """Плазменная частота ω_p = √(n·q²/(ε₀·m)), рад/с.
+    С этой частотой качаются заряженные частицы (концентрация n, заряд q, масса m),
+    если их сдвинуть: их тянет назад поле, которое они сами создали."""
     return np.sqrt(n * q * q / (EPS0 * m))
 
 
-def quiet_gaussian(n):
-    """«Тихий старт» [4, гл. 16]: n чисел с нормальным распределением без случайного шума —
-    точные квантили, переставленные в бит-реверсном порядке, чтобы скорость частицы
-    не зависела от её места."""
-    bits = int(np.ceil(np.log2(n)))
-    j = np.arange(n)
-    r = np.zeros(n, dtype=np.int64)
-    for _ in range(bits):
-        r = (r << 1) | (j & 1)
-        j >>= 1
-    return ndtri((r + 0.5) / (1 << bits))
+def smooth(a, passes):
+    """Сглаживание: каждое число заменяем на (сосед слева + 2·само + сосед справа)/4,
+    и так passes раз. Концы склеены в кольцо (np.roll). Убирает шум размером в ячейку."""
+    for _ in range(passes):
+        a = 0.25 * (np.roll(a, 1) + 2 * a + np.roll(a, -1))
+    return a
 
 
 # =============================================================================
-# 2. ТЕОРИЯ ДЛЯ ПУЧКА: ДИСПЕРСИОННОЕ УРАВНЕНИЕ [1, 2]
+# 2. ПУЧОК: ТЕОРИЯ [1, 2]
 #
-#    1 − ω_p²/ω² − ω_b²/(ω − k v_b)² = 0,     ω_b² = (n_b/n_p)·ω_p²
-#
-#    ω — частота волны, k = 2π/λ — волновое число (λ — длина волны), v_b — скорость пучка.
-#    Первая дробь — электроны плазмы, вторая — электроны пучка.
-#    Умножаем на знаменатели — получаем многочлен 4-й степени по ω, у него 4 корня.
-#    Если корень комплексный, ω = ω_r + iγ, то волна растёт как e^{γt}: γ — инкремент.
+#    Дисперсионное уравнение: связь частоты волны ω и волнового числа k = 2π/λ:
+#        1 - ω_p²/ω² - ω_b²/(ω - k·v_b)² = 0,      ω_b² = (n_b/n_p)·ω_p²
+#    Дробь ω_p²/ω² описывает электроны плазмы (они стоят). Дробь с (ω - k·v_b)
+#    описывает электроны пучка: они летят со скоростью v_b и поэтому чувствуют
+#    волну с частотой ω - k·v_b.
+#    Обозначим W = ω/ω_p, K = k·v_b/ω_p, α = n_b/n_p и умножим на W²·(W - K)²:
+#        W⁴ - 2K·W³ + (K² - 1 - α)·W² + 2K·W - K² = 0
+#    Это многочлен 4-й степени, у него 4 корня. Если корень комплексный,
+#    W = W_r + i·Γ, то волна меняется во времени как e^(-iωt) = e^(-iω_r·t)·e^(γt),
+#    то есть растёт. γ = Γ·ω_p называется инкремент: это скорость роста волны.
 # =============================================================================
-def theory(k, n_p, alpha, vb):
-    """Для каждого k: (γ — инкремент, 1/с; ω_r — частота растущей волны, рад/с)."""
+def growth_rate(k, n_p, alpha, vb):
+    """Теория. Для каждого волнового числа k решает уравнение и возвращает
+    (γ, ω_r): скорость роста (1/с, 0 если волна не растёт) и частоту (рад/с)."""
     wp = plasma_frequency(n_p)
     gam, wr = [], []
-    for K in np.atleast_1d(k) * vb / wp:                    # считаем в долях ω_p
-        A = np.array([1.0, -2.0 * K, K * K])                # (W − K)²,  W = ω/ω_p
-        P = np.polysub(np.polymul([1.0, 0.0, 0.0], A), A)   # W²(W − K)² − (W − K)²
-        P = np.polysub(P, [alpha, 0.0, 0.0])                # − α W²
-        r = np.roots(P)
-        i = np.argmax(r.imag)                               # корень с самым большим γ
-        gam.append(max(r[i].imag, 0.0) * wp)
-        wr.append(r[i].real * wp)
+    for K in np.atleast_1d(k) * vb / wp:
+        roots = np.roots([1.0, -2 * K, K * K - 1 - alpha, 2 * K, -K * K])   # 4 корня W
+        r = roots[np.argmax(roots.imag)]                 # корень с самой большой мнимой частью
+        gam.append(max(r.imag, 0.0) * wp)
+        wr.append(r.real * wp)
     return np.array(gam), np.array(wr)
 
 
-def most_unstable(n_p, alpha, vb):
-    """Самая быстро растущая волна: (k, γ, ω_r). Перебираем k около резонанса k = ω_p/v_b."""
+def fastest_wave(n_p, alpha, vb):
+    """Самая быстро растущая волна. Перебираем 2001 значение k около k = ω_p/v_b
+    (волна, которая бежит со скоростью пучка) и берём то, где γ больше всего.
+    Возвращает (k, γ, ω_r)."""
     wp = plasma_frequency(n_p)
     k = np.linspace(0.5, 1.5, 2001) * wp / vb
-    g, w = theory(k, n_p, alpha, vb)
+    g, w = growth_rate(k, n_p, alpha, vb)
     i = int(np.argmax(g))
     return k[i], g[i], w[i]
 
 
 # =============================================================================
-# 3. РАСЧЁТ ЧАСТИЦ ДЛЯ ПУЧКА — метод частиц в ячейках (PIC) по книге [4]
+# 3. ПУЧОК: РАСЧЁТ ЧАСТИЦ, метод «частицы в ячейках» (PIC) [4]
 #
-#    Отрезок длиной 8 длин волны, концы замкнуты в кольцо. На нём 1024 ячейки сетки,
-#    65 536 частиц плазмы (стоят) и 65 536 частиц пучка (летят со скоростью v_b).
-#    Ионы — неподвижный положительный фон. Один шаг по времени Δt = 0.1/ω_p:
-#      1) заряд частиц раскладывается по узлам сетки;
-#      2) по заряду находится поле E (теорема Гаусса через преобразование Фурье);
-#      3) поле в точке каждой частицы;
-#      4) частицы толкаются полем и сдвигаются («чехарда»).
+#    Кусок плазмы длиной L = 8 длин самой быстрой волны. Модель 1D: всё зависит только
+#    от x. Поэтому одна «частица» расчёта это тонкий плоский слой электронов поперёк
+#    пучка. Слой двигается только вдоль x. Концы куска склеены в кольцо: слой,
+#    ушедший за правый край, появляется у левого.
+#    В куске: 65 536 слоёв электронов плазмы (сначала стоят), 65 536 слоёв электронов
+#    пучка (сначала летят со скоростью v_b) и ионы (неподвижный ровный фон «+»).
+#    Поле считаем на сетке из 1024 ячеек. Один шаг по времени Δt = 0,1/ω_p:
+#      1) заряд слоёв раскладываем по узлам сетки;
+#      2) по заряду находим поле E (теорема Гаусса);
+#      3) находим поле там, где стоит каждый слой;
+#      4) поле меняет скорость слоя, скорость меняет его место («чехарда»).
 # =============================================================================
 class BeamPIC:
     def __init__(self, n_p=1.0e16, alpha=0.01, vb=1.0e7, ng=1024, npart=65536, n_waves=8,
                  seed=1e-4):
-        self.n_p, self.alpha, self.vb = n_p, alpha, vb
-        self.wp = float(plasma_frequency(n_p))
-        self.dt = 0.1 / self.wp                                   # шаг по времени, с
-        # --- теория: самая быстрая волна; отрезок = ровно n_waves таких волн
-        self.k_main, self.gamma_th, self.omega_th = most_unstable(n_p, alpha, vb)
-        self.v_phase = self.omega_th / self.k_main                # скорость волны, м/с
-        self.m = n_waves                                          # номер главной волны
-        self.L = 2 * np.pi * n_waves / self.k_main                # длина отрезка, м
-        self.ng = ng
-        self.dx = self.L / ng
-        k = 2 * np.pi * np.arange(ng // 2 + 1) / self.L           # волновые числа сетки
-        k_safe = k.copy()
-        k_safe[0] = 1.0
-        self.solve = np.cos(0.5 * k * self.dx) ** 4 / (1j * k_safe * EPS0)   # E_k = ρ_k·solve
-        self.solve[0] = 0.0
-        # --- частицы: равномерно по отрезку, плазма стоит, пучок летит
+        # --- что задано
+        self.n_p, self.alpha, self.vb = n_p, alpha, vb        # плазма м⁻³, доля пучка, скорость пучка м/с
+        self.n_b = alpha * n_p                                # концентрация пучка, м⁻³
+        self.wp = float(plasma_frequency(n_p))                # плазменная частота, рад/с
+        # --- теория: какая волна растёт быстрее всего (её и ждём в расчёте)
+        self.k_main, self.gamma_th, self.omega_th = fastest_wave(n_p, alpha, vb)
+        self.v_phase = self.omega_th / self.k_main            # скорость этой волны, м/с
+        # --- расчётный кусок, сетка, шаг по времени
+        self.m = n_waves                                      # главная волна: 8 горбов на куске
+        self.L = 2 * np.pi * n_waves / self.k_main            # длина куска, м
+        self.ng = ng                                          # число ячеек сетки
+        self.dx = self.L / ng                                 # размер ячейки, м
+        self.dt = 0.1 / self.wp                               # шаг по времени, с
+        k = 2 * np.pi * np.arange(ng // 2 + 1) / self.L       # волновые числа синусоид, которые
+        k[0] = 1.0                                            # помещаются на куске (k[0]: чтобы не делить на 0)
+        self.gauss = 1.0 / (1j * k * EPS0)                    # теорема Гаусса для синусоиды: E_k = ρ_k/(i·k·ε₀)
+        self.gauss[0] = 0.0                                   # средний заряд равен 0, поля от него нет
+        # --- слои: ровно по куску; слои пучка чуть сдвинуты (затравка волны)
         N = self.N = npart
         x0 = (np.arange(N) + 0.5) * self.L / N
-        rng = np.random.default_rng(1)
-        xb = x0.copy()
-        for mm in range(1, 3 * n_waves + 1):          # затравка: чуть сдвигаем частицы пучка
-            eps = seed if mm == self.m else 0.1 * seed
-            xb += eps / k[mm] * np.cos(k[mm] * x0 + rng.uniform(0, 2 * np.pi))
-        self.x = np.concatenate([x0, xb % self.L])                # координаты, м
-        self.v = np.concatenate([np.zeros(N), np.full(N, vb)])    # скорости, м/с
-        self.n_b = alpha * n_p                                    # концентрация пучка, м⁻³
-        self.w = np.array([n_p, self.n_b]) * self.L / N           # «вес» частицы плазмы и пучка
+        xb = x0 + seed / self.k_main * np.cos(self.k_main * x0)
+        self.x = np.concatenate([x0, xb % self.L])            # где слои, м (сначала плазма, потом пучок)
+        self.v = np.concatenate([np.zeros(N), np.full(N, vb)])   # скорости слоёв, м/с
+        self.weight = np.array([n_p, self.n_b]) * self.L / N  # электронов в слое на 1 м² сечения
+        # --- запись истории для графиков и проверок
         self.t = 0.0
         self.hist_t, self.hist_A, self.hist_W = [], [], []
-        self._field()
-        self.v -= 0.5 * (-E_CHARGE / M_E) * self._at_particles() * self.dt   # «чехарда»: v на полшага назад
-        self.K0 = self.kinetic().sum()                         # энергия частиц в начале, Дж/м³
+        self.field_from_charge()
+        self.v -= 0.5 * (-E_CHARGE / M_E) * self.field_at_particles() * self.dt   # «чехарда»: скорость на полшага раньше
+        self.K0 = self.kinetic().sum()                        # энергия движения в начале, Дж/м³
         self._record()
 
-    def _field(self):
-        """Шаги 1–2: заряд на сетку (каждая частица делит заряд между двумя узлами)
-        и поле через Фурье: ik·E_k = ρ_k/ε₀ (теорема Гаусса)."""
-        xi = self.x / self.dx
-        i = np.minimum(xi.astype(np.int64), self.ng - 1)
-        f = xi - i
+    def field_from_charge(self):
+        """Действия 1 и 2: заряд слоёв на узлы сетки, потом поле по заряду."""
+        xi = self.x / self.dx                                 # где слой, в ячейках (например 5,3)
+        i = np.minimum(xi.astype(np.int64), self.ng - 1)      # узел слева (5)
+        f = xi - i                                            # доля пути до узла справа (0,3)
         self._i, self._f = i, f
-        self.dens = []
-        for s in range(2):                                        # 0 — плазма, 1 — пучок
-            sl = slice(s * self.N, (s + 1) * self.N)
-            c = np.bincount(i[sl], weights=1 - f[sl], minlength=self.ng + 1)
-            c += np.bincount(i[sl] + 1, weights=f[sl], minlength=self.ng + 1)
-            c[0] += c[self.ng]                                    # концы отрезка замкнуты
-            self.dens.append(c[:self.ng] * self.w[s] / self.dx)   # концентрация в узлах, м⁻³
-        rho = E_CHARGE * (self.n_p + self.n_b - self.dens[0] - self.dens[1])   # ионы − электроны
-        self.Ek = np.fft.rfft(rho) * self.solve
-        self.E = np.fft.irfft(self.Ek, self.ng)                   # поле в узлах, В/м
+        dens = []
+        for s in range(2):                                    # 0: плазма, 1: пучок
+            part = slice(s * self.N, (s + 1) * self.N)
+            c = np.bincount(i[part], weights=1 - f[part], minlength=self.ng + 1)   # узлу слева 0,7 слоя
+            c += np.bincount(i[part] + 1, weights=f[part], minlength=self.ng + 1)  # узлу справа 0,3 слоя
+            c[0] += c[self.ng]                                # узел за правым краем это узел 0 (кольцо)
+            dens.append(c[:self.ng] * self.weight[s] / self.dx)   # концентрация в узлах, м⁻³
+        self.n_plasma, self.n_beam = dens
+        rho = E_CHARGE * (self.n_p + self.n_b - self.n_plasma - self.n_beam)   # заряд: ионы минус электроны, Кл/м³
+        rho = smooth(rho, 2)                                  # убираем шум размером в ячейку [4]
+        self.Ek = np.fft.rfft(rho) * self.gauss               # поле каждой синусоиды
+        self.E = np.fft.irfft(self.Ek, self.ng)               # поле в узлах, В/м
 
-    def _at_particles(self):
-        """Шаг 3: поле в точке частицы — с теми же долями, что и при раскладке заряда."""
-        Ee = np.append(self.E, self.E[0])
+    def field_at_particles(self):
+        """Действие 3: поле там, где стоит слой, с теми же долями (0,7 и 0,3)."""
+        Ee = np.append(self.E, self.E[0])                     # узел за правым краем = узел 0
         return Ee[self._i] * (1 - self._f) + Ee[self._i + 1] * self._f
 
     def kinetic(self):
-        """Кинетическая энергия плазмы и пучка, Дж/м³."""
-        return np.array([0.5 * M_E * self.w[s] / self.L * np.sum(self.v[s * self.N:(s + 1) * self.N] ** 2)
+        """Энергия движения электронов плазмы и пучка в 1 м³, Дж/м³."""
+        return np.array([0.5 * M_E * self.weight[s] / self.L * np.sum(self.v[s * self.N:(s + 1) * self.N] ** 2)
                          for s in range(2)])
 
     def step(self, n=1):
-        """Шаг 4: «чехарда» — новая скорость, потом новая координата [4]."""
+        """n шагов по времени. Действие 4, «чехарда» [4]: новая скорость, потом новое место."""
         for _ in range(n):
-            W_field = 0.5 * EPS0 * np.mean(self.E ** 2)           # энергия поля в момент t, Дж/м³
-            K_old = self.kinetic()
-            self.v += (-E_CHARGE / M_E) * self._at_particles() * self.dt
-            K = 0.5 * (K_old + self.kinetic())                    # энергия частиц в момент t
-            self.hist_W.append(W_field + K.sum())                 # полная энергия
-            self.x = (self.x + self.v * self.dt) % self.L
+            W_field = 0.5 * EPS0 * np.mean(self.E ** 2)       # энергия поля в 1 м³, Дж/м³
+            K_before = self.kinetic()
+            self.v += (-E_CHARGE / M_E) * self.field_at_particles() * self.dt   # Ньютон: Δv = (q/m)·E·Δt
+            K_now = 0.5 * (K_before + self.kinetic())         # энергия частиц в тот же момент, что и поле
+            self.hist_W.append(W_field + K_now.sum())         # полная энергия: должна не меняться
+            self.x = (self.x + self.v * self.dt) % self.L     # Δx = v·Δt; «% L» склеивает концы
             self.t += self.dt
-            self._field()
+            self.field_from_charge()
             self._record()
 
     def _record(self):
@@ -203,168 +210,180 @@ class BeamPIC:
         self.hist_A.append(self.amplitude())
 
     def amplitude(self):
-        """Амплитуда главной волны, В/м."""
+        """Высота горба главной волны (8 горбов на куске), В/м."""
         return 2 * abs(self.Ek[self.m]) / self.ng
 
-    # ------------------------------------------------------------ что измеряем
+    # ------------------------------------------------------------------ что измеряем
     def saturation(self):
-        """Момент остановки роста: первый максимум амплитуды (потом она упала ниже 85 %
-        максимума). Возвращает номер записи или None, если рост ещё идёт."""
+        """Когда рост остановился: номер записи, где амплитуда была наибольшей перед тем,
+        как упасть ниже 85 % от наибольшей (и волна уже выросла хотя бы в 1000 раз).
+        None, если волна ещё растёт."""
         A = np.array(self.hist_A)
-        top = np.maximum.accumulate(A)
+        top = np.maximum.accumulate(A)                        # наибольшая амплитуда к каждому моменту
         drop = np.nonzero((A < 0.85 * top) & (top > 1000 * A[0]))[0]
         return int(np.argmax(A[:drop[0]])) if drop.size else None
 
     def gamma_measured(self):
-        """γ из расчёта: наклон прямой ln A(t) от t = 4/γ до момента, когда амплитуда
-        достигла 5 % от максимума (пока волна маленькая)."""
+        """γ из расчёта. Рост e^(γt) на графике ln A(t) это прямая с наклоном γ.
+        Берём точки от t = 4/γ (лишние колебания от затравки уже малы) до момента, когда
+        волна ещё мала (5 % от наибольшей), и проводим через них прямую (np.polyfit)."""
         j = self.saturation()
         if j is None:
             return None
         t, A = np.array(self.hist_t), np.array(self.hist_A)
-        sel = (t >= 4 / self.gamma_th) & (t <= t[j]) & (A < 0.05 * A[j])
-        if sel.sum() < 20:
-            return None
-        return float(np.polyfit(t[sel], np.log(A[sel]), 1)[0])
+        use = (t >= 4 / self.gamma_th) & (t <= t[j]) & (A < 0.05 * A[j])
+        return float(np.polyfit(t[use], np.log(A[use]), 1)[0])
 
     def energy_error(self):
-        """Насколько изменилась полная энергия (поле + частицы), в долях энергии пучка."""
+        """На сколько изменилась полная энергия (поле + частицы), в долях начальной энергии."""
         W = np.array(self.hist_W)
         return float(np.abs(W - W[0]).max() / self.K0) if W.size else 0.0
 
     def bounce_frequency(self, A):
-        """Частота качания электрона в яме волны ω_B = √(e k E₀/m) [3], рад/с."""
+        """Частота качания электрона в яме волны с амплитудой поля A: ω_B = √(e·k·A/m) [3]."""
         return np.sqrt(E_CHARGE * self.k_main * A / M_E)
 
     def separatrix(self, x):
-        """Граница ямы волны на графике x–v [2, 3]: (v − v_ф)² = (2eE₀/mk)(1 − sin(kx + φ))."""
+        """Граница ямы волны на графике 1 (белая линия) [2, 3]:
+        (v - v_ф)² = (2eA/(m·k))·(1 - sin(kx + φ)). Электрон внутри неё заперт в яме."""
         A, phase = self.amplitude(), np.angle(self.Ek[self.m])
         dv = np.sqrt(2 * E_CHARGE * A / (M_E * self.k_main) * (1 - np.sin(self.k_main * x + phase)))
         return self.v_phase + dv, self.v_phase - dv
 
 
 # =============================================================================
-# 4. ПЫЛЕВАЯ ПЛАЗМА (опыт PK-4 на МКС [6])
+# 4. ПЫЛЕВАЯ ПЛАЗМА (опыт PK-4 на МКС [7])
 #
-#    В неоне висят пластиковые шарики (диаметр 3.38 мкм, заряд −2200e). Поле разряда
-#    гонит сквозь облако ионы неона. Это та же неустойчивость, что в разделах 2–3:
-#        пучок электронов  →  поток ионов;     электроны плазмы  →  пылинки;
-#        волна в плазме    →  волна плотности пыли.
-#    Новое — газ: ионы и пыль трутся о атомы неона. Из-за трения появляется порог:
-#    волна растёт, только если поле разряда больше порогового.
+#    В трубке с неоном горит разряд. В трубке висит облако пластиковых шариков
+#    (диаметр 3,38 мкм, заряд -2200e). Поле разряда гонит сквозь облако ионы неона.
+#    Это та же неустойчивость, что в разделах 2 и 3:
+#        пучок электронов  →  поток ионов;    электроны плазмы  →  пылинки;
+#        волна поля        →  волна плотности пыли.
+#    Новое: газ. Пылинки трутся о газ, это гасит волну. Поэтому есть порог: волна
+#    растёт, только если поле разряда больше порогового.
+#    Тоже 1D: всё зависит только от x вдоль трубки. Кусок облака = 8 длин волны,
+#    концы склеены в кольцо. Пылинки (точнее, слои пыли) двигаем как частицы.
+#    Ионы и электроны в тысячи раз быстрее пыли и подстраиваются под неё мгновенно,
+#    поэтому их учитываем формулой ε(k).
 #
-#    Теория [5]:  ω(ω + iν_dn) = ω_pd²/ε_п(k)
-#      ω_pd — плазменная частота пыли; ν_dn — трение пыли о газ (формула Эпштейна [7]);
-#      ε_п(k) — как электроны и ионы плазмы откликаются на заряд пыли (ионы — с учётом
-#      дрейфа и столкновений с газом, модель BGK [8]; Z — функция дисперсии плазмы).
-#    Расчёт частиц: пылинки — частицы (как в разделе 3), ионы и электроны — через ε_п(k).
+#    Теория [5, 6]:   ω·(ω + i·ν_d) = ω_pd² / ε(k)
+#      ω_pd: плазменная частота пыли; ν_d: трение пыли о газ (формула Эпштейна [8]);
+#      ε(k): во сколько раз ионы и электроны ослабляют поле пыли (экранировка):
+#          ε(k) = 1 + 1/(k·λ_De)² - ω_pi² / (k²·(u² - V²) - i·ν_i·k·u)
+#      1/(k·λ_De)²: электроны;  последняя дробь: ионы как жидкость, которая течёт со
+#      скоростью u, трётся о газ (ν_i) и имеет давление (V² = T_i/M).
 # =============================================================================
 M_NE = 20.1797 * AMU          # масса иона неона, кг
 PK4 = dict(p=40.0,            # давление неона, Па
            T_g=300.0,         # температура газа, К
            n_e=1.27e14,       # концентрация электронов, м⁻³
-           T_e=8.56 * E_CHARGE / K_B,    # температура электронов (8.56 эВ), К
-           T_i=0.025 * E_CHARGE / K_B,   # температура ионов (0.025 эВ), К
-           E=240.0,           # поле разряда 2.4 В/см, В/м
+           T_e=8.56,          # температура электронов, эВ
+           T_i=0.025,         # температура ионов, эВ (как у газа)
+           E=240.0,           # поле разряда 2,4 В/см, в В/м
            n_d=1.0e11,        # концентрация пылинок, м⁻³
-           Z_d=2200.0,        # заряд пылинки в единицах e
+           Z_d=2200.0,        # заряд пылинки в зарядах электрона (знак минус)
            d=3.38e-6,         # диаметр пылинки, м
            m_d=3.1e-14)       # масса пылинки, кг
-ISS = dict(v_wave=(16e-3, 33e-3), nu_dn=105.0, E_thr=152.0)   # измерено на МКС [6]
+ISS = dict(wavelength=1.61e-3, v_wave=(16e-3, 33e-3), nu_d=105.0, E_thr=152.0)   # из статьи об опыте на МКС [7]:
+#   длину волны и скорость гребней измерили, трение и порог авторы оценили расчётом
 
 
-def dust_plasma(E=240.0, collisions=True):
-    """Все величины пылевой плазмы при поле разряда E (В/м). collisions=False — без газа."""
+def dust_plasma(E=240.0, friction=True):
+    """Все величины пылевой плазмы при поле разряда E (В/м). friction=False: без трения пыли."""
     P = PK4
-    n_g = P["p"] / (K_B * P["T_g"])                      # концентрация атомов газа, м⁻³
-    mu = 43.2 / P["p"]                                   # подвижность иона: 190 м/с при 50 Па, 2.2 В/см [9]
-    v_g = np.sqrt(8 * K_B * P["T_g"] / (np.pi * M_NE))   # средняя скорость атома газа, м/с
-    a = P["d"] / 2
-    n_i = P["n_e"] + P["Z_d"] * P["n_d"]                 # ионов столько, чтобы заряд был нулевой
+    n_g = P["p"] / (K_B * P["T_g"])                       # концентрация атомов газа, м⁻³ (p = n·k_B·T)
+    v_g = np.sqrt(8 * K_B * P["T_g"] / (np.pi * M_NE))    # средняя скорость атома газа, м/с
+    a = P["d"] / 2                                        # радиус пылинки, м
+    mu = 43.2 / P["p"]                                    # подвижность иона, м²/(В·с): 190 м/с при 50 Па и 2,2 В/см [9]
+    n_i = P["n_e"] + P["Z_d"] * P["n_d"]                  # ионов столько, чтобы общий заряд был 0
     return dict(
-        E=E, collisions=collisions, n_d=P["n_d"], m_d=P["m_d"], q_d=-P["Z_d"] * E_CHARGE, T_g=P["T_g"],
-        u_i=mu * E,                                                        # скорость ионов u = μE
-        nu_in=E_CHARGE / (M_NE * mu) if collisions else 0.0,               # столкновения ионов с газом
-        nu_dn=1.39 * 4 * np.pi / 3 * a * a * n_g * M_NE * v_g / P["m_d"] if collisions else 0.0,  # Эпштейн [7]
-        w_pd=float(plasma_frequency(P["n_d"], P["m_d"], P["Z_d"] * E_CHARGE)),
-        lambda_De=np.sqrt(EPS0 * K_B * P["T_e"] / (P["n_e"] * E_CHARGE ** 2)),   # дебаевские радиусы
-        lambda_Di=np.sqrt(EPS0 * K_B * P["T_i"] / (n_i * E_CHARGE ** 2)),
-        v_Ti=np.sqrt(K_B * P["T_i"] / M_NE))
+        E=E, friction=friction, n_d=P["n_d"], m_d=P["m_d"], q_d=-P["Z_d"] * E_CHARGE,
+        u_i=mu * E,                                       # скорость потока ионов u = μ·E, м/с
+        nu_i=E_CHARGE / (M_NE * mu),                      # как часто ион сталкивается с атомом газа, 1/с
+        nu_d=(1.39 * 4 * np.pi / 3 * a * a * n_g * M_NE * v_g / P["m_d"]) if friction else 0.0,  # трение пыли [8], 1/с
+        w_pd=float(plasma_frequency(P["n_d"], P["m_d"], P["Z_d"] * E_CHARGE)),   # плазменная частота пыли
+        w_pi=float(plasma_frequency(n_i, M_NE)),          # плазменная частота ионов
+        V_i=np.sqrt(P["T_i"] * E_CHARGE / M_NE),          # тепловая скорость ионов, м/с
+        lambda_De=np.sqrt(EPS0 * P["T_e"] / (P["n_e"] * E_CHARGE)))   # дебаевский радиус электронов, м
 
 
-def plasma_response(k, d):
-    """ε_п(k) = 1 + χ_e + χ_i: отклик электронов и ионов на заряд пыли [5, 8]."""
+def screening(k, d):
+    """ε(k): во сколько раз электроны и ионы ослабляют поле пыли для волны с числом k [5, 6].
+    Частоту пылевой волны в ионной дроби не пишем: она в 20 000 раз меньше k·u."""
     k = np.asarray(k, dtype=float)
-    s = np.sqrt(2.0) * k * d["v_Ti"]
-    z = (-k * d["u_i"] + 1j * d["nu_in"]) / s
-    Z = 1j * np.sqrt(np.pi) * wofz(z)                    # функция дисперсии плазмы
-    chi_i = (1 + z * Z) / (1 + 1j * d["nu_in"] / s * Z) / (k * d["lambda_Di"]) ** 2
-    return 1 + 1 / (k * d["lambda_De"]) ** 2 + chi_i
+    electrons = 1 / (k * d["lambda_De"]) ** 2
+    ions = -d["w_pi"] ** 2 / (k * k * (d["u_i"] ** 2 - d["V_i"] ** 2) - 1j * d["nu_i"] * k * d["u_i"])
+    return 1 + electrons + ions
 
 
 def dust_omega(k, d):
-    """Корень ω(ω + iν) = ω_pd²/ε_п(k): ω = ω_r + iγ, рад/с."""
-    nu = d["nu_dn"]
-    return -0.5j * nu + np.sqrt(d["w_pd"] ** 2 / plasma_response(k, d) - 0.25 * nu * nu + 0j)
+    """Корень квадратного уравнения ω² + i·ν_d·ω - ω_pd²/ε(k) = 0: ω = ω_r + iγ, рад/с."""
+    nu = d["nu_d"]
+    return -0.5j * nu + np.sqrt(d["w_pd"] ** 2 / screening(k, d) - 0.25 * nu * nu + 0j)
 
 
-def dust_most_unstable(d):
-    """Самая быстро растущая пылевая волна: (k, γ, ω_r)."""
-    k = np.linspace(0.005, 3.0, 3000) / d["lambda_Di"]
+def dust_fastest_wave(d):
+    """Самая быстро растущая пылевая волна: перебираем длины волн от 0,13 до 63 мм
+    и берём ту, где γ больше всего. Возвращает (k, γ, ω_r)."""
+    k = np.linspace(100.0, 50000.0, 5000)                 # волновые числа, рад/м
     w = dust_omega(k, d)
     i = int(np.argmax(w.imag))
     return k[i], w[i].imag, w[i].real
 
 
-def dust_threshold(collisions=True):
-    """Пороговое поле разряда, В/м: при большем поле волны растут. Без газа порога нет (0)."""
-    g = lambda E: dust_most_unstable(dust_plasma(E, collisions))[1]
-    if g(1.0) > 0:
-        return 0.0
-    return brentq(g, 1.0, 5000.0, xtol=0.01)
+def dust_threshold(friction=True):
+    """Порог: самое слабое поле разряда (В/м), при котором волна растёт (γ > 0).
+    Считаем γ для полей от 0,5 до 6 В/см через 0,01 В/см и ищем, где γ переходит через 0."""
+    E = np.arange(50.0, 600.0, 1.0)
+    g = np.array([dust_fastest_wave(dust_plasma(e, friction))[1] for e in E])
+    if g[0] > 0:
+        return 0.0                                        # растёт при любом поле: порога нет
+    i = int(np.nonzero(g > 0)[0][0])                      # первое поле, где γ > 0
+    return float(np.interp(0.0, [g[i - 1], g[i]], [E[i - 1], E[i]]))
 
 
 class DustPIC:
-    """Расчёт частиц: пылинки — частицы; поле E_k = ρ_k/(ik ε₀ ε_п(k)) — пыль, экранированная
-    ионами и электронами. Трение о газ: v → [(1 − νΔt/2)v + (q/m)EΔt]/(1 + νΔt/2)."""
+    """Расчёт частиц для пыли. Устроен как BeamPIC, но:
+    частицы это слои пыли (электронов и ионов среди частиц нет);
+    поле делим на ε(k): ионы и электроны ослабляют поле пыли;
+    добавлено трение пыли о газ."""
 
-    def __init__(self, E=240.0, collisions=True, ng=512, npart=65536, n_waves=8, seed=1e-3):
-        d = self.d = dust_plasma(E, collisions)
-        self.dt = 0.1 / d["w_pd"]
-        self.k_main, self.gamma_th, self.omega_th = dust_most_unstable(d)
-        if self.gamma_th <= 0:                       # ниже порога — длину берём из случая без газа
-            self.k_main = dust_most_unstable(dust_plasma(E, False))[0]
-            self.omega_th = float(dust_omega(self.k_main, d).real)
-            self.gamma_th = float(dust_omega(self.k_main, d).imag)
+    def __init__(self, E=240.0, friction=True, ng=512, npart=65536, n_waves=8, seed=1e-3):
+        d = self.d = dust_plasma(E, friction)
+        # --- теория: какая волна растёт быстрее всего
+        self.k_main, self.gamma_th, self.omega_th = dust_fastest_wave(d)
+        if self.gamma_th <= 0:                            # ниже порога: длину волны берём как без трения
+            self.k_main = dust_fastest_wave(dust_plasma(E, False))[0]
+            w = dust_omega(self.k_main, d)
+            self.omega_th, self.gamma_th = float(w.real), float(w.imag)
+        self.v_phase = self.omega_th / self.k_main        # скорость маленькой волны, м/с
+        # --- кусок облака, сетка, шаг по времени
         self.m = n_waves
-        self.L = 2 * np.pi * n_waves / self.k_main
+        self.L = 2 * np.pi * n_waves / self.k_main        # длина куска, м
         self.ng = ng
         self.dx = self.L / ng
+        self.dt = 0.1 / d["w_pd"]                         # шаг по времени, с
         k = 2 * np.pi * np.arange(ng // 2 + 1) / self.L
-        k_safe = k.copy()
-        k_safe[0] = 1.0
-        self.solve = np.cos(0.5 * k * self.dx) ** 4 / (1j * k_safe * EPS0 * plasma_response(k_safe, d))
-        self.solve[0] = 0.0
-        self.smooth = np.cos(0.5 * k * self.dx) ** 16                 # сглаживание для картинки
+        k[0] = 1.0
+        self.gauss = 1.0 / (1j * k * EPS0 * screening(k, d))   # Гаусс с ослаблением: E_k = ρ_k/(i·k·ε₀·ε(k))
+        self.gauss[0] = 0.0
+        # --- слои пыли: ровно по куску, чуть сдвинуты (затравка); пыль холодная (v = 0)
         N = self.N = npart
         x0 = (np.arange(N) + 0.5) * self.L / N
-        x = x0.copy()
-        rng = np.random.default_rng(1)
-        for mm in range(1, 6 * n_waves + 1):                          # затравка
-            eps = seed if mm == self.m else 0.3 * seed
-            x += eps / k[mm] * np.cos(k[mm] * x0 + rng.uniform(0, 2 * np.pi))
-        self.x = x % self.L
-        self.v = np.sqrt(K_B * d["T_g"] / d["m_d"]) * quiet_gaussian(N)   # пыль при температуре газа
-        nu = d["nu_dn"] * self.dt
-        self._a = (1 - 0.5 * nu) / (1 + 0.5 * nu)
-        self._b = d["q_d"] / d["m_d"] * self.dt / (1 + 0.5 * nu)
+        self.x = (x0 + seed / self.k_main * np.cos(self.k_main * x0)) % self.L
+        self.v = np.zeros(N)
+        # --- трение: Δv = (q/m)·E·Δt - ν·(средняя скорость за шаг)·Δt
+        nu = d["nu_d"] * self.dt
+        self._keep = (1 - 0.5 * nu) / (1 + 0.5 * nu)      # доля скорости, которая остаётся за шаг
+        self._kick = d["q_d"] / d["m_d"] * self.dt / (1 + 0.5 * nu)   # толчок полем за шаг
         self.t = 0.0
         self.hist_t, self.hist_z = [], []
-        self._field()
-        self.v -= 0.5 * d["q_d"] / d["m_d"] * self.dt * self._at_particles()
+        self.field_from_charge()
+        self.v -= 0.5 * d["q_d"] / d["m_d"] * self.dt * self.field_at_particles()
         self._record()
 
-    def _field(self):
+    def field_from_charge(self):
+        """Заряд слоёв пыли на узлы (как в BeamPIC), потом поле с учётом ε(k)."""
         xi = self.x / self.dx
         i = np.minimum(xi.astype(np.int64), self.ng - 1)
         f = xi - i
@@ -372,71 +391,55 @@ class DustPIC:
         c = np.bincount(i, weights=1 - f, minlength=self.ng + 1)
         c += np.bincount(i + 1, weights=f, minlength=self.ng + 1)
         c[0] += c[self.ng]
-        n = c[:self.ng] * (self.d["n_d"] * self.L / self.N) / self.dx      # концентрация пыли
-        self.dn = np.fft.rfft(n / self.d["n_d"] - 1.0)                    # δn/n по волнам
-        self.E = np.fft.irfft(self.d["q_d"] * self.d["n_d"] * self.dn * self.solve, self.ng)
+        self.n = c[:self.ng] * self.L / (self.N * self.dx)       # плотность пыли / средняя
+        self.dn_k = np.fft.rfft(self.n - 1.0)                     # отклонение плотности по синусоидам
+        rho = self.d["q_d"] * self.d["n_d"] * smooth(self.n - 1.0, 2)   # заряд пыли сверх среднего, Кл/м³
+        self.E = np.fft.irfft(np.fft.rfft(rho) * self.gauss, self.ng)  # поле в узлах, В/м
 
-    def _at_particles(self):
+    def field_at_particles(self):
         Ee = np.append(self.E, self.E[0])
         return Ee[self._i] * (1 - self._f) + Ee[self._i + 1] * self._f
 
     def step(self, n=1):
         for _ in range(n):
-            self.v = self._a * self.v + self._b * self._at_particles()
+            self.v = self._keep * self.v + self._kick * self.field_at_particles()
             self.x = (self.x + self.v * self.dt) % self.L
             self.t += self.dt
-            self._field()
+            self.field_from_charge()
             self._record()
 
     def _record(self):
         self.hist_t.append(self.t)
-        self.hist_z.append(2 * self.dn[self.m] / self.ng)        # волна плотности: амплитуда и фаза
+        self.hist_z.append(2 * self.dn_k[self.m] / self.ng)      # главная волна: амплитуда и фаза
 
     def amplitude(self):
-        """Амплитуда главной волны плотности δn_d/n_d."""
-        return 2 * abs(self.dn[self.m]) / self.ng
+        """Амплитуда главной волны плотности: на сколько плотность в горбе больше средней (в долях)."""
+        return 2 * abs(self.dn_k[self.m]) / self.ng
 
     def density(self):
-        """n_d/n_d0 вдоль отрезка (слегка сглажено от шума частиц)."""
-        return 1 + np.fft.irfft(self.dn * self.smooth, self.ng)
+        """Плотность пыли / средняя вдоль куска, слегка сглаженная, как на снимке камеры."""
+        return smooth(self.n, 8)
 
-    def measured(self):
-        """γ и ω главной волны из расчёта: наклон ln|δn| и фазы от времени, пока волна мала."""
-        t, z = np.array(self.hist_t), np.array(self.hist_z)
-        t_seed = 4.0 / max(self.d["nu_dn"], 0.3 * self.d["w_pd"])   # затухли лишние решения
-        big = np.nonzero(np.abs(z) > 0.1)[0]                         # волна стала большой
-        if big.size == 0:
-            return None, None
-        sel = (t > t_seed) & (t < t[big[0]])                         # только участок роста
-        if sel.sum() < 20:
-            return None, None
-        g = np.polyfit(t[sel], np.log(np.abs(z[sel])), 1)[0]
-        w = -np.polyfit(t[sel], np.unwrap(np.angle(z[sel])), 1)[0]
-        return float(g), float(w)
+    def gamma_measured(self):
+        """γ из расчёта: наклон прямой ln A(t) от t = 0,05 с + 1/γ (лишние колебания от затравки
+        уже малы) до момента, когда волна выросла до 0,1 (ещё маленькая). Считаем один раз."""
+        if getattr(self, "_gamma_m", None) is None and self.amplitude() > 0.1:
+            t, A = np.array(self.hist_t), np.abs(np.array(self.hist_z))
+            big = int(np.nonzero(A > 0.1)[0][0])
+            use = (t > 0.05 + 1 / self.gamma_th) & (t < t[big])
+            if use.sum() >= 20:
+                self._gamma_m = float(np.polyfit(t[use], np.log(A[use]), 1)[0])
+        return getattr(self, "_gamma_m", None)
 
-
-class CrestSpeed:
-    """Скорость гребней: насколько сдвинулась картинка плотности за 10 мс (по максимуму
-    совпадения двух картинок), минус средняя скорость пыли — как измеряли на МКС."""
-
-    def __init__(self):
-        self.prev, self.values, self.speed = None, [], None
-
-    def update(self, s):
-        a = s.density() - 1.0
-        if self.prev is None:
-            self.prev = (s.t, a)
-        if s.t - self.prev[0] < 0.01 or np.abs(a).max() < 0.3:
-            return
-        t0, a0 = self.prev
-        cc = np.fft.irfft(np.conj(np.fft.rfft(a0)) * np.fft.rfft(a), s.ng)
-        j = int(np.argmax(cc))
-        cm, c0, cp = cc[j - 1], cc[j], cc[(j + 1) % s.ng]
-        frac = 0.5 * (cm - cp) / (cm - 2 * c0 + cp) if cm - 2 * c0 + cp != 0 else 0.0
-        shift = ((j + frac + s.ng // 2) % s.ng - s.ng // 2) * s.dx
-        self.values.append((s.t, shift / (s.t - t0) - float(np.mean(s.v))))
-        self.prev = (s.t, a)
-        self.speed = float(np.median([v for t, v in self.values if t > s.t - 0.3]))
+    def wave_speed(self, over=0.5):
+        """Скорость волны в расчёте за последние over секунд: как быстро сдвигается главная
+        волна. Сдвиг находим по её фазе φ: горб стоит там, где kx + φ = 0, значит x = -φ/k."""
+        n = int(over / self.dt)                                   # сколько последних записей берём
+        if len(self.hist_t) < n:
+            return None
+        t, z = np.array(self.hist_t[-n:]), np.array(self.hist_z[-n:])
+        phase = np.unwrap(np.angle(z))                            # фаза без скачков на 2π
+        return float(-np.polyfit(t, phase, 1)[0] / self.k_main)
 
 
 # =============================================================================
@@ -446,8 +449,12 @@ STYLE = {"figure.facecolor": "#1a1a19", "axes.facecolor": "#232322", "axes.edgec
          "axes.labelcolor": "#f0efec", "text.color": "#f0efec", "xtick.color": "#bdbcb3",
          "ytick.color": "#bdbcb3", "axes.grid": True, "grid.color": "#3a3a37", "font.size": 9,
          "axes.titlesize": 10, "axes.titleweight": "bold", "axes.titlelocation": "left",
-         "legend.facecolor": "#232322", "legend.edgecolor": "#6a6a66", "legend.fontsize": 8}
+         "legend.facecolor": "#232322", "legend.edgecolor": "#6a6a66", "legend.fontsize": 8, "axes.unicode_minus": False}
 BLUE, ORANGE, GREEN, VIOLET, GREY = "#4b93e8", "#f07a3a", "#22b07d", "#9a8ff0", "#bdbcb3"
+
+
+def wrap(text, width=100):
+    return "\n".join(textwrap.wrap(text, width))
 
 
 class ChoiceSlider:
@@ -455,7 +462,7 @@ class ChoiceSlider:
 
     def __init__(self, fig, rect, label, values, start, fmt):
         from matplotlib.widgets import Slider
-        self.values, self.fmt = list(values), fmt
+        self.values = list(values)
         self.s = Slider(fig.add_axes(rect), label, 0, len(values) - 1, valinit=start, valstep=1,
                         color=VIOLET)
         self.s.valtext.set_text(fmt(self.value))
@@ -467,7 +474,7 @@ class ChoiceSlider:
 
 
 class BeamWindow:
-    """Окно «Пучок в плазме»: 4 графика, таблица чисел, кнопки и ползунки."""
+    """Окно 1 «Пучок в плазме»: 4 графика, таблица чисел, кнопки и ползунки."""
 
     def __init__(self):
         import matplotlib.pyplot as plt
@@ -476,25 +483,25 @@ class BeamWindow:
         self.plt = plt
         fig = self.fig = plt.figure(figsize=(14, 8.2))
         fig.canvas.manager.set_window_title("Пучок в плазме")
-        fig.text(0.05, 0.965, "Пучок электронов в плазме: волна растёт, захватывает электроны "
+        fig.text(0.06, 0.968, "Пучок электронов в плазме: волна растёт, захватывает электроны "
                  "и перестаёт расти", fontsize=13, weight="bold")
-        self.ax_ph = fig.add_axes([0.06, 0.56, 0.47, 0.35])
+        self.model = fig.text(0.06, 0.94, "", fontsize=8.8, color=GREY)
+        self.ax_ph = fig.add_axes([0.06, 0.56, 0.47, 0.33])
         self.ax_E = fig.add_axes([0.06, 0.29, 0.47, 0.15])
-        self.ax_A = fig.add_axes([0.64, 0.66, 0.33, 0.25])
-        self.ax_g = fig.add_axes([0.64, 0.37, 0.33, 0.21])
         self.ax_E2 = self.ax_E.twinx()
-        self.text = fig.text(0.64, 0.285, "", family="DejaVu Sans Mono", fontsize=8.6, va="top")
+        self.ax_A = fig.add_axes([0.64, 0.64, 0.33, 0.25])
+        self.ax_g = fig.add_axes([0.64, 0.36, 0.33, 0.20])
+        self.text = fig.text(0.62, 0.275, "", family="DejaVu Sans Mono", fontsize=8.4, va="top")
         self.stage = fig.text(0.06, 0.20, "", fontsize=9.5, va="top")
-        # кнопки и ползунки
         self.btn = []
-        for x, label, cb in ((0.05, "Пуск / пауза", self.toggle), (0.15, "Заново", self.reset),
-                             (0.25, "Пылевая плазма →", self.open_dust)):
-            b = Button(fig.add_axes([x, 0.025, 0.09 if x < 0.2 else 0.11, 0.045]), label,
-                       color="#33332f", hovercolor="#4a4a44")
+        for x, w, label, cb in ((0.06, 0.09, "Пуск / пауза", self.toggle),
+                                (0.16, 0.09, "Заново", self.reset),
+                                (0.26, 0.12, "Пылевая плазма →", self.open_dust)):
+            b = Button(fig.add_axes([x, 0.025, w, 0.045]), label, color="#33332f", hovercolor="#4a4a44")
             b.label.set_color("#f0efec")
             b.on_clicked(lambda _, f=cb: f())
             self.btn.append(b)
-        self.s_alpha = ChoiceSlider(fig, [0.50, 0.04, 0.12, 0.03], "n_b/n_p",
+        self.s_alpha = ChoiceSlider(fig, [0.48, 0.04, 0.12, 0.03], "n_b/n_p",
                                     [0.001, 0.002, 0.005, 0.01, 0.02, 0.05], 3, lambda v: f"{v:g}")
         self.s_vb = ChoiceSlider(fig, [0.75, 0.04, 0.12, 0.03], "v_b, 10⁶ м/с",
                                  [5e6, 1e7, 2e7], 1, lambda v: f"{v / 1e6:g}")
@@ -509,16 +516,21 @@ class BeamWindow:
 
     def reset(self):
         s = self.sim = BeamPIC(alpha=self.s_alpha.value, vb=self.s_vb.value)
-        self.sub = np.r_[np.arange(0, s.N, s.N // 3000), s.N + np.arange(0, s.N, s.N // 3000)]
+        every = s.N // 3000
+        self.show = np.r_[np.arange(0, s.N, every), s.N + np.arange(0, s.N, every)]   # какие слои рисуем
+        self.colors = [BLUE] * (len(self.show) // 2) + [ORANGE] * (len(self.show) // 2)
+        self.model.set_text(f"Модель: кусок плазмы длиной {s.L * 100:.2f} см (8 длин волны), концы "
+                            "склеены в кольцо. 1D: всё меняется только вдоль пучка, по x. "
+                            "Ионы стоят на месте.")
         for ax in (self.ax_ph, self.ax_E, self.ax_E2, self.ax_A, self.ax_g):
             ax.cla()
-        # 1. фазовый портрет
+        # 1. частицы: где и как быстро
         ax = self.ax_ph
-        ax.set_title("1. Где частица (x) и с какой скоростью летит (v)")
+        ax.set_title("1. Частицы: где находится (x) и с какой скоростью летит (v)")
+        ax.set_xlabel("координата x вдоль пучка, см  (где находится частица)")
         ax.set_ylabel("скорость v, 10⁶ м/с")
         ax.set_xlim(0, s.L * 100)
         ax.set_ylim(-0.25 * s.vb / 1e6, 1.5 * s.vb / 1e6)
-        ax.set_xlabel("координата x вдоль пучка, см  (где находится частица)")
         self.pts = ax.scatter([], [], s=1.2, linewidths=0)
         self.xs = np.linspace(0, s.L, 600)
         self.sep, = ax.plot([], [], color="white", lw=1.0, label="граница ямы волны")
@@ -527,7 +539,7 @@ class BeamWindow:
         ax.legend(loc="upper right", ncol=3, markerscale=1.5)
         # 2. поле и сгустки
         ax = self.ax_E
-        ax.set_title("2. Поле волны и сгустки пучка")
+        ax.set_title("2. Поле волны E и сгустки пучка")
         ax.set_xlabel("координата x вдоль пучка, см")
         ax.set_ylabel("поле E, кВ/м", color=GREEN)
         ax.set_xlim(0, s.L * 100)
@@ -553,11 +565,11 @@ class BeamWindow:
         ax.legend(loc="lower right")
         # 4. теория: какие волны растут
         ax = self.ax_g
-        ax.set_title("4. Теория: какая волна растёт быстрее всего")
+        ax.set_title("4. Теория: скорость роста γ для волн разной длины")
         ax.set_xlabel("длина волны λ, см")
         ax.set_ylabel("инкремент γ, 10⁸ 1/с")
         lam = np.linspace(0.6, 2.0, 400) * 2 * np.pi / s.k_main
-        g, _ = theory(2 * np.pi / lam, s.n_p, s.alpha, s.vb)
+        g, _ = growth_rate(2 * np.pi / lam, s.n_p, s.alpha, s.vb)
         ax.plot(lam * 100, g / 1e8, color=VIOLET, lw=1.5, label="теория (уравнение)")
         self.pt_g, = ax.plot([], [], "o", color=GREEN, ms=8, label="расчёт частиц")
         ax.set_xlim(lam[0] * 100, lam[-1] * 100)
@@ -577,27 +589,28 @@ class BeamWindow:
 
     def update(self):
         s = self.sim
-        x = s.x[self.sub] * 100
-        v = s.v[self.sub] / 1e6
-        self.pts.set_offsets(np.c_[x, v])
-        self.pts.set_color([BLUE] * (len(self.sub) // 2) + [ORANGE] * (len(self.sub) // 2))
+        # график 1
+        self.pts.set_offsets(np.c_[s.x[self.show] * 100, s.v[self.show] / 1e6])
+        self.pts.set_color(self.colors)
         A = s.amplitude()
-        if A > 0.05 * self.E_scale:
+        if A > 0.05 * self.E_scale:                          # белую линию рисуем, когда волна заметна
             vu, vd = s.separatrix(self.xs)
             self.sep.set_data(np.r_[self.xs, np.nan, self.xs] * 100, np.r_[vu, np.nan, vd] / 1e6)
         else:
             self.sep.set_data([], [])
+        # график 2
         xg = np.arange(s.ng) * s.dx * 100
         self.ln_E.set_data(xg, s.E / 1e3)
         Em = max(np.abs(s.E).max() / 1e3, 1e-6)
         self.ax_E.set_ylim(-1.2 * Em, 1.2 * Em)
-        dnb = np.fft.irfft(np.fft.rfft(s.dens[1] / s.n_b - 1) * np.cos(0.5 * np.pi * np.arange(s.ng // 2 + 1) / (s.ng // 2)) ** 8, s.ng) * 100
+        dnb = smooth(s.n_beam / s.n_b - 1, 4) * 100           # пучок: отклонение от средней, %
         self.ln_nb.set_data(xg, dnb)
         Dm = max(np.abs(dnb).max(), 1e-6)
         self.ax_E2.set_ylim(-1.2 * Dm, 1.2 * Dm)
+        # график 3
         t = np.array(s.hist_t)
         self.ln_A.set_data(t * 1e9, s.hist_A)
-        if self.th_anchor is None and s.t >= 4 / s.gamma_th:     # привязка теории к расчёту в t = 4/γ
+        if self.th_anchor is None and s.t >= 4 / s.gamma_th:   # теорию прикладываем к расчёту в t = 4/γ
             i = int(np.searchsorted(t, 4 / s.gamma_th))
             self.th_anchor = (t[i], s.hist_A[i])
         if self.th_anchor is not None:
@@ -607,36 +620,38 @@ class BeamWindow:
         g_m = s.gamma_measured()
         if j is not None:
             self.pt_sat.set_data([s.hist_t[j] * 1e9], [s.hist_A[j]])
+        # график 4
         if g_m is not None:
             self.pt_g.set_data([2 * np.pi / s.k_main * 100], [g_m / 1e8])
         # таблица чисел
-        lines = [f"плазменная частота f_p      {s.wp / 2 / np.pi / 1e6:7.0f} МГц",
-                 f"длина самой быстрой волны   {2 * np.pi / s.k_main * 100:7.2f} см",
-                 f"скорость волны / пучка      {s.v_phase / s.vb:7.2f}",
-                 f"инкремент γ: теория         {s.gamma_th / 1e8:7.2f}·10⁸ 1/с"
+        lines = [f"плазменная частота f_p          {s.wp / 2 / np.pi / 1e6:6.0f} МГц",
+                 f"длина самой быстрой волны λ     {2 * np.pi / s.k_main * 100:6.2f} см",
+                 f"скорость волны / скорость пучка {s.v_phase / s.vb:6.2f}",
+                 f"инкремент γ: теория             {s.gamma_th / 1e8:6.2f}·10⁸ 1/с"
                  f"  (рост в e раз за {1e9 / s.gamma_th:.1f} нс)",
-                 "            расчёт          " + (f"{g_m / 1e8:7.2f}·10⁸ 1/с  (отличие "
-                                                   f"{abs(g_m / s.gamma_th - 1) * 100:.1f} %)"
-                                                   if g_m else "   — (меряется после остановки роста)")]
+                 "             расчёт             " + (f"{g_m / 1e8:6.2f}·10⁸ 1/с  (отличие "
+                                                       f"{abs(g_m / s.gamma_th - 1) * 100:.1f} %)"
+                                                       if g_m else "  будет после остановки роста")]
         if j is not None:
             As = s.hist_A[j]
-            lines += [f"рост остановился при t      {s.hist_t[j] * 1e9:7.1f} нс,  поле {As / 1e3:.1f} кВ/м",
-                      f"качание в яме ω_B / γ       {s.bounce_frequency(As) / s.gamma_th:7.2f}"]
-        lines += [f"энергия сохраняется: ошибка {s.energy_error() * 100:7.2f} %",
-                  f"время t                     {s.t * 1e9:7.1f} нс   " + ("▶ идёт" if self.running else "‖ пауза")]
+            lines += [f"рост остановился при t          {s.hist_t[j] * 1e9:6.1f} нс,  поле {As / 1e3:.1f} кВ/м",
+                      f"качание в яме ω_B / γ           {s.bounce_frequency(As) / s.gamma_th:6.2f}  (теория: около 1.8)"]
+        lines += [f"энергия сохраняется: ошибка     {s.energy_error() * 100:6.2f} %",
+                  f"расчёт: слоёв {2 * s.N:,}, ячеек {s.ng}, шаг Δt = {s.dt * 1e12:.1f} пс".replace(",", " ", 1),
+                  f"время t                         {s.t * 1e9:6.1f} нс   " + ("▶ идёт" if self.running else "‖ пауза")]
         self.text.set_text("\n".join(lines))
         # что происходит сейчас
         if s.t < 4 / s.gamma_th:
-            st = ("НАЧАЛО. Пучок чуть-чуть неровный (затравка 10⁻⁴). Из этой неровности начинает "
-                  "расти волна.")
+            st = ("НАЧАЛО. Пучок почти ровный: его плотность неровная всего на 0,01 % (затравка). "
+                  "Из этой неровности начинает расти волна. Первые несколько наносекунд рост чуть неровный.")
         elif j is None:
             st = ("РОСТ. Волна тормозит электроны пучка, они собираются в сгустки (график 2) и "
-                  "отдают волне энергию. Волна растёт как e^(γt) — на графике 3 это прямая линия.")
+                  "отдают волне энергию. Волна растёт как e^(γt): на графике 3 это прямая линия.")
         else:
             st = ("РОСТ ОСТАНОВИЛСЯ. Электроны пучка застряли в ямах волны (внутри белой линии на "
-                  "графике 1) и качаются там: сначала отдают энергию волне, потом забирают обратно. "
-                  "В сумме волне больше ничего не достаётся.")
-        self.stage.set_text("\n".join(_wrap(st, 110)))
+                  "графике 1) и качаются там: полкачания отдают энергию волне, полкачания забирают "
+                  "обратно. В сумме волне больше ничего не достаётся.")
+        self.stage.set_text(wrap(st))
 
     def open_dust(self):
         self.running = False
@@ -646,52 +661,61 @@ class BeamWindow:
 
 
 class DustWindow:
-    """Окно «Пылевая плазма (PK-4 на МКС)»: 4 графика, таблица чисел, кнопки."""
+    """Окно 2 «Пылевая плазма (PK-4 на МКС)»: 4 графика, таблица чисел, кнопки."""
 
     def __init__(self, plt=None):
         if plt is None:
             import matplotlib.pyplot as plt
-        from matplotlib.widgets import Button, CheckButtons
+        from matplotlib.widgets import Button
         plt.rcParams.update(STYLE)
         self.plt = plt
         fig = self.fig = plt.figure(figsize=(14, 8.2))
         fig.canvas.manager.set_window_title("Пылевая плазма (PK-4 на МКС)")
-        fig.text(0.05, 0.965, "Пылевая плазма (опыт PK-4 на МКС): поток ионов раскачивает волны "
+        fig.text(0.06, 0.968, "Пылевая плазма (опыт PK-4 на МКС): поток ионов раскачивает волны "
                  "в облаке пыли", fontsize=13, weight="bold")
-        self.ax_n = fig.add_axes([0.06, 0.78, 0.47, 0.13])
+        self.model = fig.text(0.06, 0.94, "", fontsize=8.8, color=GREY)
+        self.ax_n = fig.add_axes([0.06, 0.77, 0.47, 0.12])
         self.ax_cam = fig.add_axes([0.06, 0.29, 0.47, 0.36])
-        self.ax_A = fig.add_axes([0.64, 0.66, 0.33, 0.25])
-        self.ax_thr = fig.add_axes([0.64, 0.37, 0.33, 0.21])
-        self.text = fig.text(0.64, 0.285, "", family="DejaVu Sans Mono", fontsize=8.6, va="top")
+        self.ax_A = fig.add_axes([0.64, 0.64, 0.33, 0.25])
+        self.ax_thr = fig.add_axes([0.64, 0.36, 0.33, 0.20])
+        self.text = fig.text(0.62, 0.275, "", family="DejaVu Sans Mono", fontsize=8.4, va="top")
         self.stage = fig.text(0.06, 0.20, "", fontsize=9.5, va="top")
         self.btn = []
-        for x, label, cb in ((0.05, "Пуск / пауза", self.toggle), (0.15, "Заново", self.reset)):
+        for x, label, cb in ((0.06, "Пуск / пауза", self.toggle), (0.16, "Заново", self.reset)):
             b = Button(fig.add_axes([x, 0.025, 0.09, 0.045]), label, color="#33332f", hovercolor="#4a4a44")
             b.label.set_color("#f0efec")
             b.on_clicked(lambda _, f=cb: f())
             self.btn.append(b)
-        self.c_gas = CheckButtons(fig.add_axes([0.26, 0.02, 0.12, 0.055]), ["газ (трение)"], [True])
-        for t in self.c_gas.labels:
-            t.set_color("#f0efec")
-        self.c_gas.on_clicked(lambda _: self.reset())
-        self.s_E = ChoiceSlider(fig, [0.50, 0.04, 0.12, 0.03], "поле разряда, В/см",
+        self.friction = True                                  # трение пыли о газ: есть / нет
+        self.b_fr = Button(fig.add_axes([0.26, 0.025, 0.15, 0.045]), "", color="#33332f", hovercolor="#4a4a44")
+        self.b_fr.label.set_color("#f0efec")
+        self.b_fr.on_clicked(lambda _: self.toggle_friction())
+        self.btn.append(self.b_fr)
+        self.s_E = ChoiceSlider(fig, [0.53, 0.04, 0.12, 0.03], "поле разряда, В/см",
                                 [100.0, 150.0, 200.0, 240.0, 300.0, 400.0], 3, lambda v: f"{v / 100:g}")
         self.s_E.s.on_changed(lambda _: self.reset())
+        self.E_thr = dust_threshold(True)                    # порог считаем один раз
+        Es = np.linspace(10, 450, 89)                         # для графика 4
+        self.curve_E = Es / 100
+        self.curve_fr = [dust_fastest_wave(dust_plasma(E, True))[1] for E in Es]
+        self.curve_nofr = [dust_fastest_wave(dust_plasma(E, False))[1] for E in Es]
         self.running = False
-        self.E_thr = dust_threshold(True)
         self.reset()
         self.timer = fig.canvas.new_timer(interval=40)
         self.timer.add_callback(self.tick)
         self.timer.start()
 
-    @property
-    def gas(self):
-        return self.c_gas.get_status()[0]
+    def toggle_friction(self):
+        self.friction = not self.friction
+        self.reset()
 
     def reset(self):
-        s = self.sim = DustPIC(E=self.s_E.value, collisions=self.gas)
-        self.crest = CrestSpeed()
-        self.t_end = 3.0
+        self.b_fr.label.set_text("трение пыли о газ: " + ("ЕСТЬ" if self.friction else "НЕТ"))
+        s = self.sim = DustPIC(E=self.s_E.value, friction=self.friction)
+        self.t_end = max(1.0, 20 / s.gamma_th) if s.gamma_th > 0 else 3.0   # показ до слияния гребней
+        self.model.set_text(f"Модель: кусок пылевого облака длиной {s.L * 1e3:.1f} мм (8 длин волны), "
+                            "концы склеены в кольцо. 1D: всё меняется только вдоль трубки, по x. "
+                            "Пыль двигаем как частицы, ионы и электроны учитываем формулой ε(k).")
         for ax in (self.ax_n, self.ax_cam, self.ax_A, self.ax_thr):
             ax.cla()
         L = s.L * 1e3
@@ -699,14 +723,14 @@ class DustWindow:
         # 1. плотность пыли сейчас
         ax = self.ax_n
         ax.set_title("1. Плотность пыли вдоль облака сейчас")
-        ax.set_ylabel("n_d / средняя")
+        ax.set_xlabel("координата x вдоль облака, мм")
+        ax.set_ylabel("плотность /\nсредняя")
         ax.set_xlim(0, L)
         ax.set_ylim(0, 5)
-        ax.set_xlabel("координата x вдоль облака, мм")
         self.ln_n, = ax.plot([], [], color=ORANGE, lw=1.3)
         # 2. «камера»
         ax = self.ax_cam
-        self.T_cam = 1.5 * s.L / max(abs(s.omega_th / s.k_main), 1e-6)
+        self.T_cam = 1.5 * s.L / max(abs(s.v_phase), 1e-6)   # за это время волна проходит 1,5 куска
         ax.set_title(f"2. Как видит камера: плотность пыли за последние {self.T_cam:.2f} с")
         ax.set_xlabel("координата x вдоль облака, мм")
         ax.set_ylabel("сколько секунд назад")
@@ -719,27 +743,24 @@ class DustWindow:
         ax = self.ax_A
         ax.set_title("3. Как растёт волна плотности")
         ax.set_xlabel("время t, с")
-        ax.set_ylabel("амплитуда δn_d / n_d")
+        ax.set_ylabel("амплитуда волны\n(доля от средней плотности)")
         ax.set_yscale("log")
         ax.set_xlim(0, self.t_end)
         ax.set_ylim(1e-4, 5)
         self.ln_A, = ax.plot([], [], color=GREEN, lw=1.5, label="расчёт частиц")
-        self.ln_th, = ax.plot([], [], "--", color=GREY, lw=1.2, label="теория: e^(γt)")
+        self.ln_th, = ax.plot([], [], "--", color=GREY, lw=1.2, label="теория: рост как e^(γt)")
         ax.legend(loc="lower right")
         self.th_anchor = None
         # 4. порог
         ax = self.ax_thr
-        ax.set_title("4. Порог: при каком поле волны растут")
+        ax.set_title("4. Порог: при каком поле разряда волны растут")
         ax.set_xlabel("поле разряда E, В/см")
         ax.set_ylabel("инкремент γ, 1/с")
-        Es = np.linspace(10, 450, 45)
-        ax.plot(Es / 100, [dust_most_unstable(dust_plasma(E, True))[1] for E in Es], color=VIOLET,
-                lw=1.5, label="с газом")
-        ax.plot(Es / 100, [dust_most_unstable(dust_plasma(E, False))[1] for E in Es], "--", color=GREY,
-                lw=1.2, label="без газа")
+        ax.plot(self.curve_E, self.curve_fr, color=VIOLET, lw=1.5, label="с трением пыли")
+        ax.plot(self.curve_E, self.curve_nofr, "--", color=GREY, lw=1.2, label="без трения пыли")
         ax.axhline(0, color="#6a6a66", lw=0.8)
         ax.axvline(2.4, color=ORANGE, lw=1.2, label="поле в опыте на МКС")
-        ax.plot([self.E_thr / 100], [0], "o", color="white", ms=7, label=f"порог {self.E_thr / 100:.1f} В/см")
+        ax.plot([self.E_thr / 100], [0], "o", color="white", ms=7, label=f"порог {self.E_thr / 100:.2f} В/см")
         ax.axvline(s.d["E"] / 100, color=GREEN, lw=1, ls=":", label="поле сейчас")
         ax.legend(loc="upper left", fontsize=7)
         self.update()
@@ -749,89 +770,85 @@ class DustWindow:
 
     def tick(self):
         if self.running and self.sim.t < self.t_end:
-            self.sim.step(10)
-            self.crest.update(self.sim)
+            self.sim.step(max(10, int(5 * self.t_end)))     # медленный рост: больше шагов за кадр
             self.update()
             self.fig.canvas.draw_idle()
 
     def update(self):
         s, d = self.sim, self.sim.d
         n = s.density()
+        # график 1
         self.ln_n.set_data(self.xg, n)
-        while s.t >= self.cam_next:                  # новая строка «камеры»
+        # график 2: новая строка сверху, старые сдвигаются вниз
+        while s.t >= self.cam_next:
             self.cam = np.roll(self.cam, 1, axis=0)
             self.cam[0] = np.interp(np.linspace(0, s.L, 256), np.arange(s.ng) * s.dx, n)
             self.cam_next += self.T_cam / 200
         self.im.set_data(self.cam)
+        # график 3
         t = np.array(s.hist_t)
         A = np.abs(np.array(s.hist_z))
         self.ln_A.set_data(t, A)
-        t_seed = 4.0 / max(d["nu_dn"], 0.3 * d["w_pd"])
-        if self.th_anchor is None and s.t >= t_seed:          # привязка теории к расчёту в t_seed
-            i = int(np.searchsorted(t, t_seed))
+        if self.th_anchor is None and s.t >= 0.05:          # теорию прикладываем к расчёту в t = 0,05 с
+            i = int(np.searchsorted(t, 0.05))
             self.th_anchor = (t[i], A[i])
         if self.th_anchor is not None:
-            tt = np.linspace(0, self.t_end, 100)
+            tt = np.linspace(0, self.t_end, 200)
             self.ln_th.set_data(tt, np.minimum(self.th_anchor[1] * np.exp(s.gamma_th * (tt - self.th_anchor[0])), 1e3))
-        g_m, w_m = s.measured()
-        v_th = s.omega_th / s.k_main
-        lines = [f"скорость ионов u_i           {d['u_i']:6.0f} м/с",
-                 f"трение пыли о газ ν          {d['nu_dn']:6.0f} 1/с   (МКС: {ISS['nu_dn']:.0f})",
-                 f"длина волны                  {2 * np.pi / s.k_main * 1e3:6.2f} мм",
-                 f"инкремент γ: теория          {s.gamma_th:6.1f} 1/с" + ("" if s.gamma_th > 0 else "  (< 0: волны гаснут)"),
-                 "             расчёт          " + (f"{g_m:6.1f} 1/с" if g_m else "    —"),
-                 f"скорость волны: теория       {v_th * 1e3:6.1f} мм/с",
-                 "  гребни в расчёте           " + (f"{self.crest.speed * 1e3:6.1f} мм/с" if self.crest.speed and self.gas else "    —")
-                 + f"   (МКС: {ISS['v_wave'][0] * 1e3:.0f}–{ISS['v_wave'][1] * 1e3:.0f})",
-                 f"порог по полю                {self.E_thr / 100:6.2f} В/см (оценка авторов: {ISS['E_thr'] / 100:.1f})",
-                 f"время t                      {s.t:6.2f} с   " + ("▶ идёт" if self.running else "‖ пауза")]
+        # таблица чисел
+        g_m = s.gamma_measured()
+        v_now = s.wave_speed() if s.t > 0.5 else None
+        lines = [f"скорость потока ионов u         {d['u_i']:6.0f} м/с",
+                 f"трение пыли о газ ν_d           {d['nu_d']:6.0f} 1/с     (МКС: {ISS['nu_d']:.0f})",
+                 f"длина самой быстрой волны λ     {2 * np.pi / s.k_main * 1e3:6.2f} мм      (МКС: {ISS['wavelength'] * 1e3:.1f})",
+                 f"инкремент γ: теория             {s.gamma_th:6.1f} 1/с"
+                 + ("" if s.gamma_th > 0 else "     (меньше 0: волна гаснет)"),
+                 "             расчёт             " + (f"{g_m:6.1f} 1/с" if g_m else "  будет, когда волна вырастет"
+                                                    if s.gamma_th > 0 else "     -     (волна не растёт)"),
+                 f"скорость волны: теория          {s.v_phase * 1e3:6.1f} мм/с    (маленькая волна)",
+                 "                расчёт сейчас   " + (f"{v_now * 1e3:6.1f} мм/с" if v_now is not None else "     -")
+                 + f"    (МКС: от {ISS['v_wave'][0] * 1e3:.0f} до {ISS['v_wave'][1] * 1e3:.0f})",
+                 f"порог по полю                   {self.E_thr / 100:6.2f} В/см    (оценка авторов: {ISS['E_thr'] / 100:.1f})",
+                 f"расчёт: слоёв пыли {s.N:,}, ячеек {s.ng}, шаг Δt = {s.dt * 1e3:.2f} мс".replace(",", " ", 1),
+                 f"время t                         {s.t:6.2f} с   " + ("▶ идёт" if self.running else "‖ пауза")]
         self.text.set_text("\n".join(lines))
+        # что происходит сейчас
         if s.gamma_th <= 0:
-            st = ("НИЖЕ ПОРОГА. Ионы приносят волне меньше энергии, чем отнимает трение пыли о газ: "
-                  "волны гаснут. Увеличьте поле разряда или уберите газ.")
-        elif not self.gas and A.max() > 0.1:
-            st = ("БЕЗ ГАЗА. Волна выросла и раскидала пылинки по скоростям: пыль «нагрелась», и "
-                  "гребни размылись. Без трения пылинки проскакивают сквозь гребни. На МКС газ есть.")
-        elif n.max() < 1.8:                          # гребней ещё нет
-            st = ("РОСТ. Ионы летят сквозь облако быстрее волны и отдают ей энергию — как электроны "
-                  "пучка в первом окне. Волна растёт как e^(γt) (график 3).")
+            st = (f"НИЖЕ ПОРОГА. Поток ионов приносит волне меньше энергии, чем отнимает трение пыли "
+                  f"о газ: волны гаснут. Нужно поле больше {self.E_thr / 100:.2f} В/см.")
+        elif A.max() < 0.3:                                 # волна ещё маленькая
+            st = ("РОСТ. Поток ионов отдаёт энергию волне плотности пыли (как пучок в окне 1). "
+                  "Волна растёт как e^(γt): на графике 3 это прямая линия.")
+        elif self.friction or n.max() >= 1.8:
+            st = ("ГРЕБНИ. Волна стала большой: пыль собралась в узкие плотные гребни (графики 1 и 2). "
+                  "Они бегут вдоль облака: на графике 2 это наклонные яркие полосы, как на снимках с МКС.")
         else:
-            st = ("ГРЕБНИ. Волна стала большой: пыль собирается в узкие яркие гребни (графики 1 и 2). "
-                  "Трение о газ не даёт пылинкам проскакивать, поэтому гребни острые, как на МКС.")
-        self.stage.set_text("\n".join(_wrap(st, 110)))
-
-
-def _wrap(text, width):
-    import textwrap
-    return textwrap.wrap(text, width)
+            st = ("БЕЗ ТРЕНИЯ ПЫЛИ. Волна быстро выросла, пылинки разогнались и проскочили гребни: "
+                  "гребни размылись. С трением (как на МКС) гребни держатся.")
+        self.stage.set_text(wrap(st))
 
 
 # =============================================================================
 # 6. ПРОВЕРКИ И ЗАПУСК
 # =============================================================================
-def run_beam(alpha=0.01):
-    s = BeamPIC(alpha=alpha)
-    while s.saturation() is None and s.t < 40 / s.gamma_th:
-        s.step(20)
-    return s
-
-
 def test_plasma_frequency():
-    """f_p = 898 МГц при n = 10¹⁶ м⁻³ (справочник: f_p = 8.98·√n Гц)."""
+    """f_p = 898 МГц при n = 10¹⁶ м⁻³ (справочник: f_p = 8,98·√n Гц)."""
     f = plasma_frequency(1e16) / (2 * np.pi)
     assert abs(f / (8.98 * np.sqrt(1e16)) - 1) < 1e-3
 
 
 def test_theory_known_value():
-    """Теория: при n_b/n_p = 0.01 инкремент γ = 0.1365·ω_p."""
-    g = most_unstable(1e16, 0.01, 1e7)[1] / plasma_frequency(1e16)
+    """Теория: при n_b/n_p = 0,01 инкремент γ = 0,1365·ω_p."""
+    g = fastest_wave(1e16, 0.01, 1e7)[1] / plasma_frequency(1e16)
     assert abs(g - 0.1365) < 5e-4
 
 
 def test_beam_pic():
-    """Расчёт частиц: γ совпадает с теорией до 3 %; энергия сохраняется лучше 1 %;
-    рост останавливается, когда частота качания в яме ω_B ≈ 1.8γ."""
-    s = run_beam()
+    """Пучок: γ из расчёта совпадает с теорией до 3 %; энергия сохраняется лучше 1 %;
+    рост останавливается, когда частота качания в яме ω_B около 1,8γ."""
+    s = BeamPIC()
+    while s.saturation() is None and s.t < 40 / s.gamma_th:
+        s.step(20)
     j = s.saturation()
     assert j is not None
     assert abs(s.gamma_measured() / s.gamma_th - 1) < 0.03
@@ -840,21 +857,22 @@ def test_beam_pic():
 
 
 def test_dust_threshold():
-    """Пыль: с газом порог 1.5–2 В/см, без газа порога нет."""
+    """Пыль: с трением порог от 1,5 до 2 В/см, без трения порога нет."""
     assert 150 < dust_threshold(True) < 200
     assert dust_threshold(False) == 0.0
 
 
 def test_dust_pic():
-    """Пыль: γ из расчёта совпадает с теорией до 3 %, гребни бегут со скоростью 16–33 мм/с."""
+    """Пыль: γ из расчёта совпадает с теорией до 3 %; маленькая волна бежит со скоростью
+    из теории (до 3 %); гребни бегут со скоростью от 16 до 33 мм/с, как на МКС."""
     s = DustPIC()
-    c = CrestSpeed()
-    while s.t < 1.5:
+    while s.amplitude() < 0.05:
         s.step(20)
-        c.update(s)
-    g, w = s.measured()
-    assert abs(g / s.gamma_th - 1) < 0.03 and abs(w / s.omega_th - 1) < 0.01
-    assert ISS["v_wave"][0] < c.speed < ISS["v_wave"][1]
+    assert abs(s.wave_speed(0.2) / s.v_phase - 1) < 0.03
+    while s.t < 2.0:
+        s.step(20)
+    assert abs(s.gamma_measured() / s.gamma_th - 1) < 0.03
+    assert ISS["v_wave"][0] < s.wave_speed() < ISS["v_wave"][1]
 
 
 def test_windows():
@@ -886,7 +904,7 @@ def run_tests():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Пучково-плазменная неустойчивость (простая версия)")
+    ap = argparse.ArgumentParser(description="Пучково-плазменная неустойчивость (простая модель)")
     ap.add_argument("--dust", action="store_true", help="окно пылевой плазмы")
     ap.add_argument("--test", action="store_true", help="автоматические проверки")
     a = ap.parse_args()
