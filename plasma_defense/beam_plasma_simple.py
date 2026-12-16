@@ -473,7 +473,40 @@ class ChoiceSlider:
         return self.values[int(self.s.val)]
 
 
-class BeamWindow:
+class Smooth:
+    """Плавная анимация. Неподвижную часть окна (оси, подписи, легенды) рисуем один раз и
+    запоминаем как фон. В каждом кадре кладём этот фон и рисуем поверх только то, что
+    меняется (список self.moving). Это во много раз быстрее, чем рисовать всё окно заново."""
+
+    def set_moving(self, artists):
+        self.moving = [a for a in artists if a is not None]
+        for a in self.moving:
+            a.set_animated(True)                              # в фон не попадают
+        if not hasattr(self, "bg"):
+            self.fig.canvas.mpl_connect("draw_event", self.on_draw)
+        self.bg = None
+        self.fig.canvas.draw_idle()                           # новый фон нарисуется целиком
+
+    def on_draw(self, event):
+        """Окно нарисовано целиком (запуск, ползунок, новый размер): запоминаем фон."""
+        c = self.fig.canvas
+        self.bg = c.copy_from_bbox(self.fig.bbox) if c.supports_blit else None
+        for a in self.moving:
+            self.fig.draw_artist(a)
+
+    def redraw(self):
+        """Один кадр: фон плюс то, что меняется."""
+        c = self.fig.canvas
+        if self.bg is None:
+            c.draw_idle()
+            return
+        c.restore_region(self.bg)
+        for a in self.moving:
+            self.fig.draw_artist(a)
+        c.blit(self.fig.bbox)
+
+
+class BeamWindow(Smooth):
     """Окно 1 «Пучок в плазме»: 4 графика, таблица чисел, кнопки и ползунки."""
 
     def __init__(self):
@@ -510,7 +543,7 @@ class BeamWindow:
         self.running = False
         self.dust = None
         self.reset()
-        self.timer = fig.canvas.new_timer(interval=120)
+        self.timer = fig.canvas.new_timer(interval=40)
         self.timer.add_callback(self.tick)
         self.timer.start()
 
@@ -518,7 +551,6 @@ class BeamWindow:
         s = self.sim = BeamPIC(alpha=self.s_alpha.value, vb=self.s_vb.value)
         every = s.N // 3000
         self.show = np.r_[np.arange(0, s.N, every), s.N + np.arange(0, s.N, every)]   # какие слои рисуем
-        self.colors = [BLUE] * (len(self.show) // 2) + [ORANGE] * (len(self.show) // 2)
         self.model.set_text(f"Модель: кусок плазмы длиной {s.L * 100:.2f} см (8 длин волны), концы "
                             "склеены в кольцо. 1D: всё меняется только вдоль пучка, по x. "
                             "Ионы стоят на месте.")
@@ -531,7 +563,8 @@ class BeamWindow:
         ax.set_ylabel("скорость v, 10⁶ м/с")
         ax.set_xlim(0, s.L * 100)
         ax.set_ylim(-0.25 * s.vb / 1e6, 1.5 * s.vb / 1e6)
-        self.pts = ax.scatter([], [], s=1.2, linewidths=0)
+        self.pts_p, = ax.plot([], [], "o", ms=1.1, mew=0, color=BLUE)      # электроны плазмы
+        self.pts_b, = ax.plot([], [], "o", ms=1.1, mew=0, color=ORANGE)    # электроны пучка
         self.xs = np.linspace(0, s.L, 600)
         self.sep, = ax.plot([], [], color="white", lw=1.0, label="граница ямы волны")
         ax.scatter([], [], s=12, color=BLUE, label="электроны плазмы")
@@ -577,21 +610,27 @@ class BeamWindow:
         ax.legend(loc="upper right")
         self.th_anchor = None
         self.update()
+        # меняются в каждом кадре: график 2 целиком (у него меняется масштаб), точки, линии, текст
+        self.set_moving([self.ax_E, self.ax_E2, self.pts_p, self.pts_b, self.sep, self.ax_ph.get_legend(),
+                         self.ln_A, self.ln_th, self.pt_sat, self.pt_g, self.text, self.stage])
 
     def toggle(self):
         self.running = not self.running
+        self.update()
+        self.redraw()
 
     def tick(self):
         if self.running and self.sim.t < self.t_end:
-            self.sim.step(20)
+            self.sim.step(5)
             self.update()
-            self.fig.canvas.draw_idle()
+            self.redraw()
 
     def update(self):
         s = self.sim
         # график 1
-        self.pts.set_offsets(np.c_[s.x[self.show] * 100, s.v[self.show] / 1e6])
-        self.pts.set_color(self.colors)
+        half = len(self.show) // 2                             # сначала слои плазмы, потом пучка
+        self.pts_p.set_data(s.x[self.show[:half]] * 100, s.v[self.show[:half]] / 1e6)
+        self.pts_b.set_data(s.x[self.show[half:]] * 100, s.v[self.show[half:]] / 1e6)
         A = s.amplitude()
         if A > 0.05 * self.E_scale:                          # белую линию рисуем, когда волна заметна
             vu, vd = s.separatrix(self.xs)
@@ -660,7 +699,7 @@ class BeamWindow:
         return self.dust
 
 
-class DustWindow:
+class DustWindow(Smooth):
     """Окно 2 «Пылевая плазма (PK-4 на МКС)»: 4 графика, таблица чисел, кнопки."""
 
     def __init__(self, plt=None):
@@ -701,7 +740,7 @@ class DustWindow:
         self.curve_nofr = [dust_fastest_wave(dust_plasma(E, False))[1] for E in Es]
         self.running = False
         self.reset()
-        self.timer = fig.canvas.new_timer(interval=120)
+        self.timer = fig.canvas.new_timer(interval=40)
         self.timer.add_callback(self.tick)
         self.timer.start()
 
@@ -764,15 +803,18 @@ class DustWindow:
         ax.axvline(s.d["E"] / 100, color=GREEN, lw=1, ls=":", label="поле сейчас")
         ax.legend(loc="upper left", fontsize=7)
         self.update()
+        self.set_moving([self.ln_n, self.im, self.ln_A, self.ln_th, self.text, self.stage])
 
     def toggle(self):
         self.running = not self.running
+        self.update()
+        self.redraw()
 
     def tick(self):
         if self.running and self.sim.t < self.t_end:
-            self.sim.step(20)                               # 20 шагов за кадр = 9 мс времени опыта
+            self.sim.step(10)                               # 10 шагов за кадр = 4,7 мс времени опыта
             self.update()
-            self.fig.canvas.draw_idle()
+            self.redraw()
 
     def update(self):
         s, d = self.sim, self.sim.d
