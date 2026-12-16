@@ -510,7 +510,7 @@ class BeamWindow:
         self.running = False
         self.dust = None
         self.reset()
-        self.timer = fig.canvas.new_timer(interval=40)
+        self.timer = fig.canvas.new_timer(interval=120)
         self.timer.add_callback(self.tick)
         self.timer.start()
 
@@ -583,7 +583,7 @@ class BeamWindow:
 
     def tick(self):
         if self.running and self.sim.t < self.t_end:
-            self.sim.step(5)
+            self.sim.step(20)
             self.update()
             self.fig.canvas.draw_idle()
 
@@ -701,7 +701,7 @@ class DustWindow:
         self.curve_nofr = [dust_fastest_wave(dust_plasma(E, False))[1] for E in Es]
         self.running = False
         self.reset()
-        self.timer = fig.canvas.new_timer(interval=40)
+        self.timer = fig.canvas.new_timer(interval=120)
         self.timer.add_callback(self.tick)
         self.timer.start()
 
@@ -770,7 +770,7 @@ class DustWindow:
 
     def tick(self):
         if self.running and self.sim.t < self.t_end:
-            self.sim.step(max(10, int(5 * self.t_end)))     # медленный рост: больше шагов за кадр
+            self.sim.step(20)                               # 20 шагов за кадр = 9 мс времени опыта
             self.update()
             self.fig.canvas.draw_idle()
 
