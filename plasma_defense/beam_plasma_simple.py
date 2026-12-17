@@ -604,49 +604,60 @@ class Smooth:
 
 
 class BeamWindow(Smooth):
-    """Окно 1 «Пучок в плазме»: 6 графиков, таблица чисел, кнопки и ползунки.
-    Верхний ряд: волна растёт (частицы, рост, теория γ(k)). Нижний ряд: что дальше (поле,
-    солитоны, спектр волн)."""
+    """Окно 1 «Пучок в плазме». Слева: частицы (график 1, справа от него скорости пучка) и
+    поле (график 2). Справа: рост волны (3), теория γ(k) (4), спектрограмма (5), солитоны (6).
+    Внизу: ползунки, кнопки, таблица чисел и текст «что происходит сейчас»."""
 
     def __init__(self):
         import matplotlib.pyplot as plt
         from matplotlib.widgets import Button
         plt.rcParams.update(STYLE)
         self.plt = plt
-        fig = self.fig = plt.figure(figsize=(14, 8.4))
+        fig = self.fig = plt.figure(figsize=(14, 8.2))
         fig.canvas.manager.set_window_title("Пучок в плазме")
-        fig.text(0.05, 0.968, "Пучок электронов в плазме: волна растёт, захватывает электроны, "
-                 "перестаёт расти и распадается на солитоны", fontsize=13, weight="bold")
-        self.model = fig.text(0.05, 0.94, "", fontsize=8.8, color=GREY)
-        self.ax_ph = fig.add_axes([0.05, 0.60, 0.40, 0.295])
-        self.ax_A = fig.add_axes([0.55, 0.60, 0.175, 0.295])
-        self.ax_g = fig.add_axes([0.80, 0.60, 0.175, 0.235])
-        self.ax_E = fig.add_axes([0.05, 0.30, 0.40, 0.19])
-        self.ax_E2 = self.ax_E.twinx()
-        self.ax_S = fig.add_axes([0.55, 0.30, 0.155, 0.19])
-        self.ax_sp = fig.add_axes([0.80, 0.30, 0.175, 0.19])
+        fig.text(0.015, 0.972, "Пучок электронов в плазме: волна растёт, захватывает электроны пучка, "
+                 "перестаёт расти и распадается", fontsize=13, weight="bold", va="center")
+        self.model = fig.text(0.015, 0.944, "", fontsize=8.3, color=GREY, va="center")
+        # графики
+        self.ax_ph = fig.add_axes([0.05, 0.47, 0.42, 0.42])
+        self.ax_fv = fig.add_axes([0.475, 0.47, 0.06, 0.42], sharey=self.ax_ph)
+        self.ax_E = fig.add_axes([0.05, 0.30, 0.42, 0.115])
+        self.ax_A = fig.add_axes([0.605, 0.705, 0.165, 0.185])
+        self.ax_g = fig.add_axes([0.825, 0.705, 0.165, 0.155])
+        self.ax_sg = fig.add_axes([0.605, 0.415, 0.165, 0.19])
+        self.ax_S = fig.add_axes([0.825, 0.415, 0.125, 0.19])
+        self.cax = fig.add_axes([0.955, 0.415, 0.007, 0.19])
         self.ax_g_top = None
-        self.text = fig.text(0.55, 0.215, "", family="DejaVu Sans Mono", fontsize=8.0, va="top",
-                             linespacing=1.25)
-        self.stage = fig.text(0.05, 0.215, "", fontsize=9.3, va="top")
-        self.show_sep = True                                  # белая линия на графике 1
+        # таблица чисел и текст на тёмной панели
+        info = fig.add_axes([0.585, 0.015, 0.405, 0.30], facecolor="#232322")
+        info.set_xticks([])
+        info.set_yticks([])
+        info.grid(False)
+        info.axvline(0.575, color="#3a3a37")
+        self.text = fig.text(0.592, 0.302, "", family="DejaVu Sans Mono", fontsize=7.6, va="top",
+                             linespacing=1.32)
+        self.stage_head = fig.text(0.823, 0.302, "", fontsize=8.5, weight="bold", va="top")
+        self.stage = fig.text(0.823, 0.25, "", fontsize=8.0, color=GREY, va="top", linespacing=1.35)
+        # управление
+        self.show_sep = True
         self.btn = []
-        for x, w, label, cb in ((0.05, 0.085, "Пуск / пауза", self.toggle),
-                                (0.145, 0.075, "Заново", self.reset),
-                                (0.23, 0.12, "граница ямы: ВКЛ", self.toggle_sep),
-                                (0.36, 0.11, "Пылевая плазма →", self.open_dust)):
-            b = Button(fig.add_axes([x, 0.02, w, 0.045]), label, color="#33332f", hovercolor="#4a4a44")
+        for x, y, w, label, cb in ((0.05, 0.085, 0.10, "Пуск / пауза", self.toggle),
+                                   (0.16, 0.085, 0.10, "Заново", self.reset),
+                                   (0.27, 0.085, 0.20, "граница ямы: ВКЛ", self.toggle_sep),
+                                   (0.05, 0.025, 0.42, "Пылевая плазма: опыт PK-4 на МКС  →", self.open_dust)):
+            b = Button(fig.add_axes([x, y, w, 0.045]), label, color="#33332f", hovercolor="#4a4a44")
             b.label.set_color("#f0efec")
             b.on_clicked(lambda _, f=cb: f())
             self.btn.append(b)
-        self.s_alpha = ChoiceSlider(fig, [0.10, 0.085, 0.12, 0.025], "n_b/n_p",
+        self.s_alpha = ChoiceSlider(fig, [0.11, 0.175, 0.12, 0.025], "n_b/n_p",
                                     [0.001, 0.002, 0.005, 0.01, 0.02, 0.05], 3, lambda v: f"{v:g}")
-        self.s_vb = ChoiceSlider(fig, [0.34, 0.085, 0.10, 0.025], "v_b, 10⁶ м/с",
+        self.s_vb = ChoiceSlider(fig, [0.35, 0.175, 0.10, 0.025], "v_b, 10⁶ м/с",
                                  [5e6, 1e7, 2e7], 1, lambda v: f"{v / 1e6:g}")
         for sl in (self.s_alpha, self.s_vb):
             sl.s.on_changed(lambda _: self.reset())
         self.running = False
         self.dust = None
+        self.cb = None
         self.reset()
         self.timer = fig.canvas.new_timer(interval=40)
         self.timer.add_callback(self.tick)
@@ -654,115 +665,150 @@ class BeamWindow(Smooth):
 
     def reset(self):
         s = self.sim = BeamPIC(alpha=self.s_alpha.value, vb=self.s_vb.value)
-        every = s.N // 3000
-        self.show = np.r_[np.arange(0, s.N, every), s.N + np.arange(0, s.N, every)]   # какие слои рисуем
-        self.model.set_text(f"Модель: кусок плазмы длиной {s.L * 100:.2f} см (8 длин волны), концы "
-                            "склеены в кольцо. 1D: всё меняется только вдоль пучка, по x. "
-                            "Ионы стоят на месте. Графики 5, 6: огибающая волны (отдельное уравнение).")
-        for ax in (self.ax_ph, self.ax_E, self.ax_E2, self.ax_A, self.ax_g, self.ax_S, self.ax_sp):
+        self.model.set_text(f"Модель: кусок плазмы {s.L * 100:.2f} см (8 длин волны), концы склеены в кольцо. "
+                            f"1D: всё меняется только вдоль пучка, по x. {2 * s.N:,} слоёв электронов, ".replace(",", " ")
+                            + f"сетка {s.ng} ячеек, шаг {s.dt * 1e12:.1f} пс. Ионы стоят. "
+                            "График 6: отдельное уравнение для огибающей волны.")
+        for ax in (self.ax_ph, self.ax_fv, self.ax_E, self.ax_A, self.ax_g, self.ax_sg, self.ax_S, self.cax):  # чистим
             ax.cla()
-        # 1. частицы: где и как быстро
+        self.t_end = 45 / s.gamma_th
+        self.E_scale = s.gamma_th ** 2 * M_E / (E_CHARGE * s.k_main)   # масштаб поля, В/м
+        # 1. частицы: картинка, яркость = сколько слоёв попало в этот пиксель
         ax = self.ax_ph
-        ax.set_title("1. Частицы: где находится (x) и с какой скоростью летит (v)")
-        ax.set_xlabel("координата x вдоль пучка, см  (где находится частица)")
+        ax.set_title("1. Частицы: место x и скорость v")
         ax.set_ylabel("скорость v, 10⁶ м/с")
+        ax.tick_params(labelbottom=False)
+        self.vmin, self.vmax = -0.3 * s.vb / 1e6, 1.55 * s.vb / 1e6
         ax.set_xlim(0, s.L * 100)
-        ax.set_ylim(-0.25 * s.vb / 1e6, 1.5 * s.vb / 1e6)
-        self.pts_p, = ax.plot([], [], "o", ms=1.1, mew=0, color=BLUE)      # электроны плазмы
-        self.pts_b, = ax.plot([], [], "o", ms=1.1, mew=0, color=ORANGE)    # электроны пучка
+        ax.set_ylim(self.vmin, self.vmax)
+        ax.grid(False)
+        self.im_ph = ax.imshow(self.phase_image(), origin="lower", aspect="auto", interpolation="nearest",
+                               extent=[0, s.L * 100, self.vmin, self.vmax])
         self.xs = np.linspace(0, s.L, 600)
-        self.sep, = ax.plot([], [], color="white", lw=1.0, label="граница ямы волны")
-        ax.scatter([], [], s=12, color=BLUE, label="электроны плазмы")
-        ax.scatter([], [], s=12, color=ORANGE, label="электроны пучка")
-        ax.legend(loc="upper right", ncol=3, markerscale=1.5)
+        self.sep, = ax.plot([], [], color="white", lw=1.0)
+        if not hasattr(self, "labels"):                       # подписи цветов над графиком
+            self.labels = [self.fig.text(x, 0.895, txt, color=col, fontsize=8, ha="right", va="bottom",
+                                         weight="bold")
+                           for x, txt, col in ((0.535, "— граница ямы волны", "white"),
+                                               (0.42, "■ электроны пучка", ORANGE),
+                                               (0.325, "■ электроны плазмы", BLUE))]
+        # 1б. скорости электронов пучка
+        ax = self.ax_fv
+        ax.tick_params(labelleft=False)
+        ax.set_xscale("log")
+        ax.set_xlim(1e-4, 1)
+        ax.set_xticks([1e-3, 1e-1])
+        ax.set_xlabel("скорости\nпучка (доля)", fontsize=8)
+        self.v_edges = np.linspace(self.vmin, self.vmax, 161) * 1e6
+        self.v_mid = 0.5 * (self.v_edges[1:] + self.v_edges[:-1]) / 1e6
+        ax.plot(np.maximum(self.beam_speeds(), 1e-5), self.v_mid, "--", color=GREY, lw=1)
+        self.ln_fv, = ax.plot([], [], color=ORANGE, lw=1.4)
+        ax.axhline(s.v_phase / 1e6, color=VIOLET, lw=0.8, ls=":")      # скорость волны
+        ax.text(1.5e-4, s.v_phase / 1e6, "волна", color=VIOLET, fontsize=7, va="top")
         # 2. поле и сгустки
         ax = self.ax_E
-        ax.set_title("2. Поле волны E и сгустки пучка")
+        ax.set_title("2. Поле волны E (зелёная) и сгустки пучка (оранжевая)")
         ax.set_xlabel("координата x вдоль пучка, см")
-        ax.set_ylabel("поле E, кВ/м", color=GREEN)
         ax.set_xlim(0, s.L * 100)
+        ax.set_ylim(-1.25, 1.6)                               # обе линии в долях своего максимума
+        ax.set_yticks([-1, 0, 1])
+        ax.set_yticklabels(["-max", "0", "max"], fontsize=7.5)
+        self.ln_nb, = ax.plot([], [], color=ORANGE, lw=0.9)
         self.ln_E, = ax.plot([], [], color=GREEN, lw=1.3)
-        self.ax_E2.yaxis.tick_right()
-        self.ax_E2.yaxis.set_label_position("right")
-        self.ax_E2.set_ylabel("пучок: отклонение\nот средней, %", color=ORANGE)
-        self.ax_E2.grid(False)
-        self.ln_nb, = self.ax_E2.plot([], [], color=ORANGE, lw=1.0)
+        self.E_note = ax.text(0.005, 0.97, "", transform=ax.transAxes, fontsize=7.5, va="top",
+                              color="#f0efec")
         # 3. рост волны
         ax = self.ax_A
         ax.set_title("3. Как растёт волна")
         ax.set_xlabel("время t, нс")
         ax.set_ylabel("амплитуда поля, В/м")
         ax.set_yscale("log")
-        self.t_end = 30 / s.gamma_th
         ax.set_xlim(0, self.t_end * 1e9)
-        self.E_scale = s.gamma_th ** 2 * M_E / (E_CHARGE * s.k_main)   # масштаб поля, В/м
         ax.set_ylim(s.amplitude() / 3, 30 * self.E_scale)
-        self.ln_A, = ax.plot([], [], color=GREEN, lw=1.5, label="расчёт частиц")
-        self.ln_th, = ax.plot([], [], "--", color=GREY, lw=1.2, label="теория: e^(γt)")
-        self.pt_sat, = ax.plot([], [], "o", color="white", ms=6, label="рост остановился")
-        ax.legend(loc="lower right", fontsize=7.5)
-        # 4. теория: какие волны растут, γ(k); сверху та же ось в длинах волн λ = 2π/k
+        self.ln_A, = ax.plot([], [], color=GREEN, lw=1.4, label="расчёт частиц")
+        self.ln_th, = ax.plot([], [], "--", color=GREY, lw=1.1, label="теория: e^(γt)")
+        self.pt_sat, = ax.plot([], [], "o", color="white", ms=5, label="рост остановился")
+        ax.legend(loc="lower right", fontsize=6.8)
+        # 4. теория γ(k); сверху та же ось в длинах волн λ = 2π/k
         ax = self.ax_g
         if self.ax_g_top is not None:
             self.ax_g_top.remove()
         ax.set_title("4. Теория: инкремент γ(k)")
         ax.set_xlabel("волновое число k, 1/см")
-        ax.set_ylabel("инкремент γ, 10⁸ 1/с")
+        ax.set_ylabel("γ, 10⁸ 1/с")
         k = np.linspace(0.45, 1.7, 400) * s.k_main
         g, _ = growth_rate(k, s.n_p, s.alpha, s.vb)
         ax.plot(k / 100, g / 1e8, color=VIOLET, lw=1.5, label="теория")
-        self.pt_g, = ax.plot([], [], "o", color=GREEN, ms=8, label="расчёт частиц")
+        self.pt_g, = ax.plot([], [], "o", color=GREEN, ms=7, label="расчёт частиц")
         ax.axvline(s.wp / s.vb / 100, color=GREY, lw=0.8, ls=":", label="k = ω_p/v_b")
         ax.set_xlim(k[0] / 100, k[-1] / 100)
-        ax.set_ylim(0, 1.35 * g.max() / 1e8)
-        ax.legend(loc="upper right", fontsize=7.5)
+        ax.set_ylim(0, 1.4 * g.max() / 1e8)
+        ax.legend(loc="upper right", fontsize=6.5)
         top = self.ax_g_top = ax.secondary_xaxis("top", functions=(lambda q: 2 * np.pi / np.maximum(q, 1e-9),
                                                                      lambda q: 2 * np.pi / np.maximum(q, 1e-9)))
         top.set_xticks(np.round(2 * np.pi / s.k_main * 100 * np.array([2, 1.5, 1.2, 1, 0.8]), 2))
-        top.set_xlabel("длина волны λ, см", fontsize=8.5)
-        top.tick_params(labelsize=8)
-        # 5. солитоны: высота огибающей |a| вдоль куска (по x) и во времени (вверх)
+        top.tick_params(labelsize=7.5)
+        top.set_xlabel("λ, см", fontsize=8, labelpad=1)
+        # 5. спектрограмма: энергия волн с разными k во времени (расчёт частиц)
+        ax = self.ax_sg
+        ax.set_title("5. Спектрограмма: какие волны есть")
+        ax.set_xlabel("время t, нс")
+        ax.set_ylabel("волновое число k, 1/см")
+        ax.grid(False)
+        self.n_modes = 3 * s.m                                # волны до 3·k главной
+        self.NT = 300                                         # столбцов по времени
+        self.sg = np.full((self.n_modes, self.NT), -20.0)
+        self.sg_col = 0
+        dk = 2 * np.pi / s.L / 100
+        self.im_sg = ax.imshow(self.sg, origin="lower", aspect="auto", cmap="viridis", vmin=-14, vmax=0,
+                               interpolation="nearest",
+                               extent=[0, self.t_end * 1e9, 0.5 * dk, (self.n_modes + 0.5) * dk])
+        ax.text(0.98, 0.04, "ярче = больше энергии (шкала 10¹⁴ раз)", transform=ax.transAxes, ha="right",
+                fontsize=6.8, color="#f0efec")
+        # 6. солитоны: высота огибающей |a| вдоль куска (по x) и во времени (вверх)
         ax = self.ax_S
-        ax.set_title("5. Солитоны: высота волны после остановки")
-        ax.set_xlabel("координата x вдоль пучка, см")
+        ax.set_title("6. Солитоны (огибающая)")
+        ax.set_xlabel("x, см")
         ax.set_ylabel("время после остановки, нс")
-        ax.set_facecolor("#232322")
+        ax.grid(False)
         self.env = None
         self.cmap = self.plt.get_cmap("magma")
         self.rows = np.zeros((240, 512, 4), np.uint8)          # картинка: 240 моментов × 512 мест, цвета
         self.rows[:] = (35, 35, 34, 255)                       # пока пусто: цвет фона
         self.im = ax.imshow(self.rows, origin="lower", aspect="auto", cmap="magma", vmin=0, vmax=3,
                             interpolation="nearest", extent=[0, s.L * 100, 0, 1])
-        self.cb = getattr(self, "cb", None)
-        if self.cb is None:
-            self.cb = self.fig.colorbar(self.im, cax=self.fig.add_axes([0.712, 0.30, 0.008, 0.19]))
-        else:
-            self.cb.update_normal(self.im)
-        self.cb.set_label("высота / A", fontsize=8, labelpad=2)
-        self.cb.ax.tick_params(labelsize=7.5)
-        ax.set_position([0.55, 0.30, 0.155, 0.19])
+        self.cb = self.fig.colorbar(self.im, cax=self.cax)
+        self.cb.set_label("высота / A", fontsize=7.5, labelpad=1)
+        self.cax.tick_params(labelsize=7)
         self.wait_S = ax.text(0.5, 0.5, "появится, когда\nрост остановится", transform=ax.transAxes,
-                              ha="center", va="center", color=GREY, fontsize=9)
-        # 6. спектр волн
-        ax = self.ax_sp
-        ax.set_title("6. Спектр волн: энергия по k")
-        ax.set_xlabel("k - k₀ (отличие от главной волны), 1/см")
-        ax.set_ylabel("доля энергии")
-        ax.set_yscale("log")
-        ax.set_ylim(1e-7, 1e6)                                # сверху место для подписей
-        ax.set_yticks([1e-6, 1e-4, 1e-2, 1])
-        self.ln_sp0, = ax.plot([], [], "--", color=GREY, lw=1.0, label="при остановке роста")
-        self.ln_sp, = ax.plot([], [], color=GREEN, lw=1.3, label="сейчас")
-        self.ln_kmi, = ax.plot([], [], ":", color=VIOLET, lw=1.0, label="±K: быстрее всего\nрастёт модуляция")
-        ax.legend(loc="upper center", fontsize=6.8)
-        self.wait_sp = ax.text(0.5, 0.35, "появится, когда\nрост остановится", transform=ax.transAxes,
-                               ha="center", va="center", color=GREY, fontsize=9)
+                              ha="center", va="center", color=GREY, fontsize=8.5)
         self.th_anchor = None
+        self.frame = 0
         self.update()
-        # меняются в каждом кадре: график 2 целиком (у него меняется масштаб), точки, линии, текст
-        self.set_moving([self.ax_E, self.ax_E2, self.pts_p, self.pts_b, self.sep, self.ax_ph.get_legend(),
-                         self.ln_A, self.ln_th, self.pt_sat, self.pt_g, self.im, self.ln_sp,
-                         self.text, self.stage])
+        # меняются в каждом кадре
+        self.set_moving([self.im_ph, self.sep, self.ln_fv, self.ln_nb, self.ln_E, self.E_note, self.ln_A, self.ln_th,
+                         self.pt_sat, self.pt_g, self.im_sg, self.im, self.text, self.stage_head, self.stage])
+
+    def phase_image(self, nx=560, nv=280):
+        """Картинка графика 1: сколько слоёв плазмы и пучка попало в каждый пиксель.
+        Чем больше слоёв, тем ярче цвет (как фотография с долгой выдержкой)."""
+        s = self.sim
+        img = np.empty((nv, nx, 3))
+        img[:] = (0.137, 0.137, 0.133)                         # цвет фона
+        for part, color, full in ((slice(0, s.N), BLUE, 40.0), (slice(s.N, 2 * s.N), ORANGE, 10.0)):
+            ix = (s.x[part] / s.L * nx).astype(int)
+            iv = ((s.v[part] / 1e6 - self.vmin) / (self.vmax - self.vmin) * nv).astype(int)
+            ok = (iv >= 0) & (iv < nv) & (ix >= 0) & (ix < nx)
+            count = np.bincount(iv[ok] * nx + ix[ok], minlength=nx * nv).reshape(nv, nx)
+            a = np.sqrt(np.minimum(count * (nx * nv) / (s.N * full), 1.0))[..., None]   # яркость 0..1
+            rgb = np.array([int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+            img += a * (rgb - img) * 0.95
+        return (img * 255).astype(np.uint8)
+
+    def beam_speeds(self):
+        """Доля электронов пучка в каждом интервале скоростей (график 1б)."""
+        s = self.sim
+        return np.histogram(s.v[s.N:], self.v_edges)[0] / s.N
 
     def toggle(self):
         self.running = not self.running
@@ -780,34 +826,27 @@ class BeamWindow(Smooth):
     def tick(self):
         if self.running and self.sim.t < self.t_end:
             self.sim.step(5)
-            self.update()
+            self.frame += 1
+            self.update(texts=self.frame % 5 == 0 or self.sim.t >= self.t_end)   # текст раз в 5 кадров
             self.redraw()
 
     def start_envelope(self, j):
         """Рост остановился (запись j): запускаем уравнение огибающей с амплитудой A = поле в этот момент.
         Время огибающей T_env = 14/(Q·A²): за него из шума 1 % успевают вырасти солитоны.
-        Обычно это столько же, сколько осталось расчёту частиц (при n_b/n_p = 0,01 так и есть);
-        если нет, огибающая идёт быстрее или медленнее, по своей оси времени (график 5)."""
+        Картинка 6 заполняется до конца показа; время огибающей на её оси."""
         s = self.sim
         A0, ng = s.hist_A[j], 2048
-        e = Envelope(s.n_p, A0, s.L, ng=64)
-        while ng < 16384 and ng < 20 * e.K_mi * s.L:          # на один горб модуляции хотя бы 20 точек
+        K_mi = Envelope(s.n_p, A0, s.L, ng=64).K_mi
+        while ng < 16384 and ng < 20 * K_mi * s.L:             # на один горб модуляции хотя бы 20 точек
             ng *= 2
         self.env = Envelope(s.n_p, A0, s.L, ng=ng)
         self.t_sat = s.hist_t[j]
         self.T_env = 14 / self.env.rate_mi
         self.im.set_extent([0, s.L * 100, 0, self.T_env * 1e9])
         self.ax_S.set_ylim(0, self.T_env * 1e9)
-        self.g_sp = max(1, int(self.env.K_mi / self.env.K[1] / 12))   # соседние k складываем по g
-        K = self.spec_bins(np.fft.fftshift(self.env.K)) / self.g_sp / 100
-        self.K_show = K
-        self.ln_sp0.set_data(K, self.spec_bins(np.fft.fftshift(self.env.spec0)))
-        Km = self.env.K_mi / 100
-        self.ln_kmi.set_data([-Km, -Km, np.nan, Km, Km], [1e-7, 1, np.nan, 1e-7, 1])
-        self.ax_sp.set_xlim(-6 * Km, 6 * Km)
         self.wait_S.set_visible(False)
-        self.wait_sp.set_visible(False)
-        self.dirty = True                                     # фон графиков 5 и 6 изменился
+        self.filled = 0
+        self.dirty = True                                     # фон графика 6 изменился
 
     def update_envelope(self):
         s, e = self.sim, self.env
@@ -818,34 +857,27 @@ class BeamWindow(Smooth):
         self.rows[self.filled:n + 1] = self.cmap(m / 3, bytes=True)   # 0..3·A: от тёмного к светлому
         self.filled = n + 1
         self.im.set_data(self.rows)
-        self.ln_sp.set_data(self.K_show, self.spec_bins(np.fft.fftshift(e.spectrum())))
 
-    def spec_bins(self, y):
-        """Складываем по g соседних точек спектра: линия не такая шумная."""
-        n = len(y) // self.g_sp * self.g_sp
-        return y[:n].reshape(-1, self.g_sp).sum(axis=1)
-
-    def update(self):
+    def update(self, texts=True):
+        """Обновить графики; таблицу и текст, если texts (в анимации раз в 5 кадров)."""
         s = self.sim
-        # график 1
-        half = len(self.show) // 2                             # сначала слои плазмы, потом пучка
-        self.pts_p.set_data(s.x[self.show[:half]] * 100, s.v[self.show[:half]] / 1e6)
-        self.pts_b.set_data(s.x[self.show[half:]] * 100, s.v[self.show[half:]] / 1e6)
         A = s.amplitude()
+        # график 1
+        self.im_ph.set_data(self.phase_image())
         if self.show_sep and A > 0.05 * self.E_scale:        # белую линию рисуем, когда волна заметна
             vu, vd = s.separatrix(self.xs)
             self.sep.set_data(np.r_[self.xs, np.nan, self.xs] * 100, np.r_[vu, np.nan, vd] / 1e6)
         else:
             self.sep.set_data([], [])
+        self.ln_fv.set_data(np.maximum(self.beam_speeds(), 1e-5), self.v_mid)
         # график 2
         xg = np.arange(s.ng) * s.dx * 100
-        self.ln_E.set_data(xg, s.E / 1e3)
-        Em = max(np.abs(s.E).max() / 1e3, 1e-6)
-        self.ax_E.set_ylim(-1.2 * Em, 1.2 * Em)
+        Em = max(np.abs(s.E).max(), 1e-30)
+        self.ln_E.set_data(xg, s.E / Em)
         dnb = smooth(s.n_beam / s.n_b - 1, 4) * 100           # пучок: отклонение от средней, %
-        self.ln_nb.set_data(xg, dnb)
-        Dm = max(np.abs(dnb).max(), 1e-6)
-        self.ax_E2.set_ylim(-1.2 * Dm, 1.2 * Dm)
+        Dm = max(np.abs(dnb).max(), 1e-30)
+        self.ln_nb.set_data(xg, dnb / Dm)
+        self.E_note.set_text(f"наибольшее поле {Em / 1e3:.3g} кВ/м,   плотность пучка неровная на ±{Dm:.3g} %")
         # график 3
         t = np.array(s.hist_t)
         self.ln_A.set_data(t * 1e9, s.hist_A)
@@ -862,55 +894,67 @@ class BeamWindow(Smooth):
         # график 4
         if g_m is not None:
             self.pt_g.set_data([s.k_main / 100], [g_m / 1e8])
-        # графики 5 и 6
+        # график 5: столбец «сейчас»: энергия каждой волны k = 1..24 (·2π/L), доля от наибольшей за всё время
+        col = min(int(s.t / self.t_end * self.NT), self.NT - 1)
+        A2 = (2 * np.abs(s.Ek[1:self.n_modes + 1]) / s.ng) ** 2  # квадрат амплитуды каждой волны, (В/м)²
+        A_ref = 3.12 * self.E_scale                            # примерно поле при остановке роста
+        self.sg[:, min(self.sg_col, col):col + 1] = np.log10(A2 / A_ref ** 2 + 1e-30)[:, None]
+        self.sg_col = col + 1
+        self.im_sg.set_data(self.sg)
+        # график 6
         if j is not None and self.env is None:
-            self.filled = 0
             self.start_envelope(j)
         if self.env is not None:
             self.update_envelope()
+        if not texts:
+            return
         # таблица чисел
-        lines = [f"плазменная частота f_p          {s.wp / 2 / np.pi / 1e6:6.0f} МГц",
-                 f"длина самой быстрой волны λ     {2 * np.pi / s.k_main * 100:6.2f} см",
-                 f"скорость волны / скорость пучка {s.v_phase / s.vb:6.2f}",
-                 f"инкремент γ: теория             {s.gamma_th / 1e8:6.2f}·10⁸ 1/с"
-                 f"  (рост в e раз за {1e9 / s.gamma_th:.1f} нс)",
-                 "             расчёт             " + (f"{g_m / 1e8:6.2f}·10⁸ 1/с  (отличие "
-                                                       f"{abs(g_m / s.gamma_th - 1) * 100:.1f} %)"
-                                                       if g_m else "  будет после остановки роста")]
+        K = s.kinetic()
+        K0 = getattr(self, "K_start", None)
+        if K0 is None or s.t == 0:
+            K0 = self.K_start = K
+        W_E = 0.5 * EPS0 * np.mean(s.E ** 2)
+        lines = [f"плазменная частота f_p      {s.wp / 2 / np.pi / 1e6:6.0f} МГц",
+                 f"самая быстрая волна λ       {2 * np.pi / s.k_main * 100:6.2f} см",
+                 f"скорость волны / пучка      {s.v_phase / s.vb:6.2f}",
+                 f"инкремент γ: теория         {s.gamma_th / 1e8:6.2f}·10⁸ 1/с",
+                 "             расчёт         " + (f"{g_m / 1e8:6.2f}·10⁸ 1/с ({abs(g_m / s.gamma_th - 1) * 100:.1f} %)"
+                                                   if g_m else "  после остановки роста")]
         if j is not None:
             As = s.hist_A[j]
-            lines += [f"рост остановился при t          {s.hist_t[j] * 1e9:6.1f} нс,  поле A = {As / 1e3:.1f} кВ/м",
-                      f"качание в яме ω_B / γ           {s.bounce_frequency(As) / s.gamma_th:6.2f}  (теория: около 1.8)"]
+            lines += [f"рост остановился при t      {s.hist_t[j] * 1e9:6.1f} нс",
+                      f"  поле A                    {As / 1e3:6.1f} кВ/м",
+                      f"  качание в яме ω_B/γ       {s.bounce_frequency(As) / s.gamma_th:6.2f} (теория 1.8)"]
+        lines += [f"пучок отдал                 {(K0[1] - K[1]) / K0[1] * 100:6.1f} % энергии",
+                  f"  получили: поле / плазма   {W_E / K0[1] * 100:4.1f} / {(K[0] - K0[0]) / K0[1] * 100:.1f} %",
+                  f"  ошибка (сохранение)       {s.energy_error() * 100:6.2f} %"]
         if self.env is not None:
-            e = self.env
-            nsol, top, w_c, w_t = e.solitons()
-            lines += [f"солитоны: горбов выше 1,5·A     {nsol:6d},  самый высокий {top / e.A0:.1f}·A",
-                      "  ширина горба: расчёт " + (f"{w_c * 1e3:.2f} мм, теория √(2P/Q)/a {w_t * 1e3:.2f} мм"
-                                                    if nsol else "  будет, когда появятся горбы"),
-                      f"  модуляция растёт: Q·A²        {e.rate_mi / 1e8:6.1f}·10⁸ 1/с,  время огибающей"
-                      f" {e.t * 1e9:.1f} нс"]
-        lines += [f"энергия сохраняется: ошибка     {s.energy_error() * 100:6.2f} %",
-                  f"расчёт: слоёв {2 * s.N:,}, ячеек {s.ng}, шаг Δt = {s.dt * 1e12:.1f} пс".replace(",", " ", 1),
-                  f"время t                         {s.t * 1e9:6.1f} нс   " + ("▶ идёт" if self.running else "‖ пауза")]
+            nsol, top, w_c, w_t = self.env.solitons()
+            lines += [f"солитонов выше 1,5·A        {nsol:6d}, самый {top / self.env.A0:.1f}·A",
+                      "  ширина: расчёт / теория   " + (f"{w_c * 1e3:.2f} / {w_t * 1e3:.2f} мм" if nsol else "  нет")]
+        lines += [f"время t                     {s.t * 1e9:6.1f} нс  " + ("▶ идёт" if self.running else "‖ пауза")]
         self.text.set_text("\n".join(lines))
         # что происходит сейчас
         if s.t < 4 / s.gamma_th:
-            st = ("НАЧАЛО. Пучок почти ровный: его плотность неровная всего на 0,01 % (затравка). "
-                  "Из этой неровности начинает расти волна. Первые несколько наносекунд рост чуть неровный.")
+            head, st = "1. НАЧАЛО", ("Пучок почти ровный: его плотность неровная всего на 0,01 % (затравка). "
+                                     "Из этой неровности начинает расти волна.")
         elif j is None:
-            st = ("РОСТ. Волна тормозит электроны пучка, они собираются в сгустки (график 2) и "
-                  "отдают волне энергию. Волна растёт как e^(γt): на графике 3 это прямая линия.")
+            head, st = "2. РОСТ", ("Волна тормозит электроны пучка, они собираются в сгустки (график 2) и "
+                                   "отдают волне энергию. Волна растёт как e^(γt): на графике 3 это прямая. "
+                                   "На графике 5 светится одна полоса: одна волна.")
         elif self.env is None or self.env.solitons()[0] == 0:
-            st = ("РОСТ ОСТАНОВИЛСЯ. Электроны пучка застряли в ямах волны (внутри белой линии на "
-                  "графике 1) и качаются там: полкачания отдают энергию волне, полкачания забирают "
-                  "обратно. В сумме волне больше ничего не достаётся. Ровная волна неустойчива: "
-                  "где поле чуть сильнее, оно растёт (график 5).")
+            head, st = "3. ЗАХВАТ, РОСТ ОСТАНОВИЛСЯ", (
+                "Электроны пучка застряли в ямах волны (внутри белой линии на графике 1) и крутятся там "
+                "«вихрями»: полоборота отдают энергию волне, полоборота забирают обратно. Волне больше "
+                "ничего не достаётся. Пучок расплылся по скоростям (справа от графика 1).")
         else:
-            st = ("СОЛИТОНЫ. Ровная волна распалась на отдельные горбы поля (яркие полосы на графике 5). "
-                  "Сильное поле выталкивает плазму, частота волны там ниже, и волна стягивается туда "
-                  "ещё сильнее. Горбы бегут и сталкиваются, спектр волн расширяется (график 6): "
-                  "начинается турбулентность.")
-        self.stage.set_text(wrap(st, 92))
+            head, st = "4. СОЛИТОНЫ, НАЧАЛО ТУРБУЛЕНТНОСТИ", (
+                "Ровная волна распадается на горбы поля, солитоны (график 6): сильное поле выталкивает "
+                "плазму, и волна стягивается туда ещё сильнее. Вихри раскачивают соседние волны: на "
+                "графике 5 рядом с главной полосой постепенно загораются другие. Энергия расходится "
+                "из одной волны во многие: это начало турбулентности.")
+        self.stage_head.set_text(wrap(head, 30))
+        self.stage.set_text(wrap(st, 38))
 
     def open_dust(self):
         self.running = False

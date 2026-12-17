@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Что мы моделируем: пучок электронов в плазме</title>
+<style>
+  :root { --blue:#3b7ddd; --orange:#e5622a; --green:#1f9d73; --violet:#7b5cf0; --grey:#6b7280; --ion:#9aa0a6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#eef0f3; color:#1f2328;
+         font-family:-apple-system, "Segoe UI", Roboto, "Helvetica Neue", "DejaVu Sans", sans-serif; }
+  .wrap { max-width:1380px; margin:0 auto; padding:18px 20px 40px; }
+  h1 { font-size:24px; margin:4px 0 4px; }
+  .sub { color:#57606a; font-size:14.5px; line-height:1.45; }
+  .card { background:#fff; border-radius:18px; box-shadow:0 1px 3px rgba(0,0,0,.07), 0 4px 14px rgba(0,0,0,.04);
+          padding:14px 18px 16px; margin:14px 0; }
+  .card h2 { font-size:16px; margin:0 0 8px; }
+  .card h2 small { font-weight:normal; color:#57606a; font-size:13.5px; }
+  .row { display:grid; grid-template-columns: 1.35fr 1fr; gap:14px; }
+  .row2 { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  @media (max-width: 1000px) { .row, .row2 { grid-template-columns: 1fr; } }
+  canvas { display:block; width:100%; border-radius:12px; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 20px; font-size:14.5px; margin:2px 0 10px; }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:7px; vertical-align:-1px; }
+  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; font-size:14px; }
+  button { font:inherit; font-size:14px; border:0; border-radius:10px; padding:8px 16px; cursor:pointer;
+           background:#1f2328; color:#fff; }
+  button.light { background:#e7e9ee; color:#1f2328; }
+  select, input[type=range] { font:inherit; }
+  label { user-select:none; cursor:pointer; }
+  .stats { display:grid; grid-template-columns: repeat(4, 1fr); text-align:center; margin-top:10px;
+           border-top:1px solid #e5e7eb; padding-top:10px; }
+  .stats div { font-size:13px; color:#57606a; }
+  .stats b { display:block; font-size:21px; color:#1f2328; margin-top:2px; font-variant-numeric: tabular-nums; }
+  .stage { background:#f6f7f9; border-radius:14px; padding:12px 14px; min-height:150px; }
+  .stage .head { font-weight:700; font-size:15px; margin-bottom:6px; }
+  .stage .body { font-size:14.5px; line-height:1.5; }
+  .steps { display:flex; gap:6px; margin:10px 0 2px; }
+  .steps span { flex:1; text-align:center; font-size:12px; padding:5px 2px; border-radius:8px; background:#eef0f3; color:#57606a; }
+  .steps span.on { background:#1f2328; color:#fff; }
+  .hint { color:#57606a; font-size:13px; margin-top:6px; }
+  .explain p, .explain li { font-size:14.5px; line-height:1.55; }
+  .explain h3 { font-size:15px; margin:14px 0 4px; }
+  table.map { border-collapse:collapse; font-size:14px; margin:6px 0; }
+  table.map td, table.map th { border-bottom:1px solid #e5e7eb; padding:6px 10px; text-align:left; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Что мы моделируем: пучок электронов летит через плазму</h1>
+<div class="sub">
+  Здесь тот же расчёт, что в программе <b>beam_plasma_simple.py</b> (окно 1): метод «частицы в ячейках», 1D.
+  Плазма 10¹⁶ м⁻³, пучок со скоростью 10⁷ м/с. Сверху: как это выглядит в пространстве (3D). Ниже: что мы рисуем на графиках (2D).
+  Мышью можно вращать 3D-картинку, колёсиком приближать.
+</div>
+
+<div class="card">
+  <div class="legend">
+    <span><i class="dot" style="background:var(--blue)"></i>электроны плазмы</span>
+    <span><i class="dot" style="background:var(--orange)"></i>электроны пучка</span>
+    <span><i class="dot" style="background:var(--ion)"></i>ионы (стоят на месте)</span>
+    <span><i class="dot" style="background:var(--green)"></i>поле волны E</span>
+    <span><i class="dot" style="background:var(--violet)"></i>потенциал φ</span>
+  </div>
+  <div class="controls">
+    <button id="play">▶ Пуск</button>
+    <button id="reset" class="light">Заново</button>
+    <span>скорость
+      <input id="speed" type="range" min="1" max="12" value="3" style="width:110px; vertical-align:middle"></span>
+    <span>n_b/n_p
+      <select id="alpha">
+        <option>0.001</option><option>0.002</option><option>0.005</option>
+        <option selected>0.01</option><option>0.02</option><option>0.05</option>
+      </select></span>
+    <label><input id="sep" type="checkbox" checked> граница ямы</label>
+    <label><input id="sheet" type="checkbox" checked> показать один слой</label>
+    <label><input id="ions" type="checkbox" checked> ионы</label>
+    <label><input id="spin" type="checkbox" checked> вращать 3D</label>
+  </div>
+</div>
+
+<div class="row">
+  <div class="card">
+    <h2>3D: кусок плазмы, через который летит пучок <small>(длина 8 волн, концы склеены в кольцо)</small></h2>
+    <canvas id="c3d" height="400"></canvas>
+    <div class="hint">Зелёная линия над трубкой: поле E вдоль трубки. Оранжевое кольцо: один «слой» электронов пучка,
+      то есть одна частица модели. Поперёк трубки всё одинаково (это и значит 1D), поэтому слой это целый диск.</div>
+  </div>
+  <div class="card">
+    <h2>Что происходит сейчас</h2>
+    <div class="steps"><span id="s1">1. начало</span><span id="s2">2. рост</span><span id="s3">3. захват</span><span id="s4">4. вихри</span></div>
+    <div class="stage"><div class="head" id="stHead"></div><div class="body" id="stBody"></div></div>
+    <div class="stats">
+      <div>время<b id="vT">0</b>нс</div>
+      <div>поле волны<b id="vA">0</b>кВ/м</div>
+      <div>пучок отдал<b id="vW">0</b>% энергии</div>
+      <div>инкремент γ<b id="vG">...</b>·10⁸ 1/с</div>
+    </div>
+    <div class="hint" id="vInfo"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>2D: что мы рисуем <small>(три картинки с общей осью x)</small></h2>
+  <canvas id="cSide" height="150"></canvas>
+  <canvas id="cField" height="150" style="margin-top:6px"></canvas>
+  <canvas id="cPhase" height="300" style="margin-top:6px"></canvas>
+</div>
+
+<div class="row2">
+  <div class="card"><h2>Как растёт волна <small>(график 3 в программе)</small></h2><canvas id="cGrow" height="260"></canvas></div>
+  <div class="card"><h2>Теория: инкремент γ(k) <small>(график 4 в программе)</small></h2><canvas id="cGk" height="260"></canvas></div>
+</div>
+
+<div class="card explain">
+  <h2>Как это читать</h2>
+  <h3>Что такое 1D и что такое «частица» модели</h3>
+  <p>Пучок летит вдоль трубки (ось x). Мы считаем, что поперёк трубки всё одинаково: в любом сечении одинаковая плотность
+    и одинаковое поле. Тогда всё зависит только от x, это и есть <b>1D</b> (одномерная модель). Поэтому одна «частица»
+    расчёта это не один электрон, а тонкий плоский <b>слой</b> электронов поперёк трубки (диск на 3D-картинке).
+    У слоя всего два числа: где он (x) и как быстро летит (v). Слоёв 2 × 65 536 в программе (здесь 2 × 16 384, чтобы
+    браузер успевал).</p>
+  <h3>Три 2D-картинки</h3>
+  <ul>
+    <li><b>Вид сбоку.</b> Точки это слои, их рисуем на случайной высоте, чтобы было видно, где их больше.
+      Пучок (оранжевые) собирается в сгустки: это и есть неустойчивость.</li>
+    <li><b>Поле E и потенциал φ.</b> Волна, которую раскачал пучок. Потенциал φ показывает «ямы» волны.</li>
+    <li><b>Фазовый портрет (x, v).</b> По горизонтали где слой, по вертикали его скорость. Это главный график
+      (график 1 в программе). Внизу полоса электронов плазмы (v около 0), вверху пучок (v около 10⁷ м/с).
+      Яркость: сколько слоёв попало в эту точку. Чёрная линия: граница ямы волны (в программе она белая). Внутри неё электроны пучка
+      заперты и крутятся «вихрями».</li>
+  </ul>
+  <h3>Четыре стадии</h3>
+  <ol>
+    <li><b>Начало.</b> Пучок почти ровный (неровность 0,01 %).</li>
+    <li><b>Рост.</b> Пучок собирается в сгустки, они отдают энергию волне, волна растёт как e^(γt).</li>
+    <li><b>Захват.</b> Волна стала такой сильной, что электроны пучка застряли в её ямах. Рост остановился.</li>
+    <li><b>Вихри.</b> Электроны крутятся в ямах: полоборота отдают энергию волне, полоборота забирают. Пучок
+      расплылся по скоростям.</li>
+  </ol>
+  <h3>Где это в программе</h3>
+  <table class="map">
+    <tr><th>Здесь</th><th>В программе (окно 1)</th></tr>
+    <tr><td>Фазовый портрет</td><td>график 1 (справа от него: скорости пучка)</td></tr>
+    <tr><td>Поле E</td><td>график 2 (там же сгустки пучка)</td></tr>
+    <tr><td>Как растёт волна</td><td>график 3</td></tr>
+    <tr><td>Теория γ(k)</td><td>график 4</td></tr>
+    <tr><td>нет</td><td>график 5 (спектрограмма) и график 6 (солитоны)</td></tr>
+  </table>
+  <p class="hint">Отличия от программы: здесь в 4 раза меньше слоёв и сетка 512 ячеек, поле считается по теореме Гаусса
+    сложением по ячейкам (в программе через Фурье). Числа совпадают с программой примерно до нескольких процентов.</p>
+</div>
+
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- единицы
+// Считаем в «своих» единицах: время в 1/ω_p, длина в v_b/ω_p, скорость в v_b.
+// Перевод в СИ для n_p = 10¹⁶ м⁻³, v_b = 10⁷ м/с: ω_p = 5,641·10⁹ рад/с.
+const WP = 5.641e9, VB = 1e7;
+const X_CM = VB / WP * 100;          // 1 единица длины в см
+const T_NS = 1e9 / WP;               // 1 единица времени в нс
+const E_KV = 9.109e-31 * WP * VB / 1.602e-19 / 1e3;   // 1 единица поля в кВ/м
+const COL = { blue:[59,125,221], orange:[229,98,42], green:"#1f9d73", violet:"#7b5cf0", ion:"#9aa0a6" };
+
+// ---------------------------------------------------------------- теория: 1 - 1/W² - α/(W-K)² = 0
+function roots4(c) {                  // корни многочлена x⁴ + c1x³ + c2x² + c3x + c4 (метод Дюрана-Кернера)
+  let z = [[0.4, 0.9], [-0.65, 0.72], [-0.3, -0.95], [0.8, -0.6]];
+  const ev = (x) => { let r = [1, 0]; for (let i = 1; i <= 4; i++) r = [r[0]*x[0] - r[1]*x[1] + c[i], r[0]*x[1] + r[1]*x[0]]; return r; };
+  for (let it = 0; it < 200; it++) {
+    for (let i = 0; i < 4; i++) {
+      let d = [1, 0];
+      for (let j = 0; j < 4; j++) if (j !== i) { const a = [z[i][0]-z[j][0], z[i][1]-z[j][1]]; d = [d[0]*a[0]-d[1]*a[1], d[0]*a[1]+d[1]*a[0]]; }
+      const p = ev(z[i]), m = d[0]*d[0] + d[1]*d[1];
+      z[i] = [z[i][0] - (p[0]*d[0] + p[1]*d[1]) / m, z[i][1] - (p[1]*d[0] - p[0]*d[1]) / m];
+    }
+  }
+  return z;
+}
+function growth(K, alpha) {           // (γ, ω_r) в единицах ω_p
+  const z = roots4([1, -2*K, K*K - 1 - alpha, 2*K, -K*K]);
+  let best = z[0]; for (const r of z) if (r[1] > best[1]) best = r;
+  return [Math.max(best[1], 0), best[0]];
+}
+
+// ---------------------------------------------------------------- расчёт частиц (как BeamPIC в программе)
+const N = 16384, NG = 512, NW = 8, DT = 0.1, SEED = 1e-4;
+let S = null;
+
+function makeSim(alpha) {
+  let kBest = 1, gBest = 0, wBest = 1;
+  for (let i = 0; i <= 2000; i++) {   // самая быстрая волна: перебор k от 0,5 до 1,5
+    const K = 0.5 + i / 2000;
+    const [g, w] = growth(K, alpha);
+    if (g > gBest) { gBest = g; kBest = K; wBest = w; }
+  }
+  const L = 2 * Math.PI * NW / kBest, dx = L / NG;
+  const s = { alpha, k: kBest, gamma: gBest, vph: wBest / kBest, L, dx, t: 0,
+              x: new Float64Array(2*N), v: new Float64Array(2*N), E: new Float64Array(NG), phi: new Float64Array(NG),
+              nb: new Float64Array(NG), hist: [], sat: null, gMeas: null };
+  for (let i = 0; i < N; i++) {
+    const x0 = (i + 0.5) * L / N;
+    s.x[i] = x0; s.v[i] = 0;                                     // электроны плазмы стоят
+    s.x[N+i] = ((x0 + SEED / kBest * Math.cos(kBest * x0)) % L + L) % L;   // пучок чуть сдвинут: затравка
+    s.v[N+i] = 1;
+  }
+  field(s);
+  const Ep = gather(s);
+  for (let i = 0; i < 2*N; i++) s.v[i] += 0.5 * Ep[i] * DT;       // «чехарда»: скорость на полшага раньше
+  s.K0b = 0.5 * alpha;                                           // энергия пучка в начале
+  record(s);
+  return s;
+}
+
+function field(s) {                   // заряд слоёв на сетку (доли 1-f и f), потом поле по теореме Гаусса
+  const ne = new Float64Array(NG), nb = new Float64Array(NG);
+  const wP = s.L / N / s.dx, wB = s.alpha * s.L / N / s.dx;
+  for (let p = 0; p < 2*N; p++) {
+    const xi = s.x[p] / s.dx; let i = Math.floor(xi); const f = xi - i; i = i % NG;
+    const j = (i + 1) % NG, w = p < N ? wP : wB;
+    ne[i] += w * (1 - f); ne[j] += w * f;
+    if (p >= N) { nb[i] += wB * (1 - f); nb[j] += wB * f; }
+  }
+  let rho = new Float64Array(NG);
+  for (let i = 0; i < NG; i++) rho[i] = 1 + s.alpha - ne[i];   // ионы минус электроны
+  for (let pass = 0; pass < 2; pass++) {                        // сглаживание (1, 2, 1)/4, как в программе
+    const r = new Float64Array(NG);
+    for (let i = 0; i < NG; i++) r[i] = 0.25 * (rho[(i+NG-1)%NG] + 2*rho[i] + rho[(i+1)%NG]);
+    rho = r;
+  }
+  let E = 0, mean = 0;                                          // dE/dx = ρ: складываем по ячейкам
+  for (let i = 0; i < NG; i++) { s.E[i] = E; mean += E; E += 0.5 * (rho[i] + rho[(i+1)%NG]) * s.dx; }
+  mean /= NG;
+  let phi = 0, pm = 0;
+  for (let i = 0; i < NG; i++) { s.E[i] -= mean; }
+  for (let i = 0; i < NG; i++) { s.phi[i] = phi; pm += phi; phi -= s.E[i] * s.dx; }   // dφ/dx = -E
+  pm /= NG; for (let i = 0; i < NG; i++) s.phi[i] -= pm;
+  s.nb = nb;
+}
+
+function gather(s) {                  // поле у слоя теми же долями
+  const out = new Float64Array(2*N);
+  for (let p = 0; p < 2*N; p++) {
+    const xi = s.x[p] / s.dx; let i = Math.floor(xi); const f = xi - i; i = i % NG;
+    out[p] = s.E[i] * (1 - f) + s.E[(i+1)%NG] * f;
+  }
+  return out;
+}
+
+function step(s) {                    // Ньютон: Δv = -E·Δt (заряд электрона минус), Δx = v·Δt
+  const Ep = gather(s);
+  for (let p = 0; p < 2*N; p++) {
+    s.v[p] -= Ep[p] * DT;
+    let x = s.x[p] + s.v[p] * DT;
+    if (x >= s.L) x -= s.L; else if (x < 0) x += s.L;
+    s.x[p] = x;
+  }
+  s.t += DT;
+  field(s);
+  record(s);
+}
+
+function mainWave(s) {                // амплитуда и фаза главной волны (8 горбов)
+  let re = 0, im = 0;
+  for (let i = 0; i < NG; i++) { const a = 2 * Math.PI * NW * i / NG; re += s.E[i] * Math.cos(a); im -= s.E[i] * Math.sin(a); }
+  return [2 * Math.hypot(re, im) / NG, Math.atan2(im, re)];
+}
+
+function record(s) {
+  const [A] = mainWave(s);
+  s.hist.push([s.t, A]);
+  if (s.sat === null) {               // рост остановился: наибольшее перед падением ниже 85 %
+    let top = 0, jt = 0;
+    for (let j = 0; j < s.hist.length; j++) if (s.hist[j][1] > top) { top = s.hist[j][1]; jt = j; }
+    if (A < 0.85 * top && top > 1000 * s.hist[0][1]) {
+      s.sat = jt;
+      let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;   // γ из расчёта: прямая через ln A(t)
+      for (let j = 0; j < jt; j++) {
+        const [t, a] = s.hist[j];
+        if (t >= 4 / s.gamma && a < 0.05 * top) { n++; sx += t; sy += Math.log(a); sxx += t*t; sxy += t*Math.log(a); }
+      }
+      s.gMeas = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+    }
+  }
+}
+
+function beamLoss(s) {
+  let K = 0; for (let p = N; p < 2*N; p++) K += s.v[p] * s.v[p];
+  K *= 0.5 * s.alpha / N;
+  return (s.K0b - K) / s.K0b;
+}
+
+// ---------------------------------------------------------------- рисование: общее
+function setup(id) {
+  const c = document.getElementById(id), dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = +c.getAttribute("height");
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = h + "px";
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { c, g, w, h, dpr };
+}
+let V = {};
+function setupAll() { for (const id of ["c3d", "cSide", "cField", "cPhase", "cGrow", "cGk"]) V[id] = setup(id); }
+
+const PAD_L = 80, PAD_R = 16;
+function frame(P, top, bottom, label) {          // рамка 2D-картинки с подписью слева
+  const g = P.g; g.clearRect(0, 0, P.w, P.h);
+  g.fillStyle = "#f6f7f9"; g.fillRect(PAD_L, top, P.w - PAD_L - PAD_R, P.h - top - bottom);
+  g.strokeStyle = "#e1e4e8"; g.strokeRect(PAD_L + .5, top + .5, P.w - PAD_L - PAD_R - 1, P.h - top - bottom - 1);
+  g.fillStyle = "#57606a"; g.font = "13px sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
+  if (label) g.fillText(label, PAD_L - 8, top + (P.h - top - bottom) / 2);
+}
+function xGrid(P, top, bottom, s, labels) {      // вертикальные линии через 1 см
+  const g = P.g, W = P.w - PAD_L - PAD_R, Lcm = s.L * X_CM;
+  g.strokeStyle = "rgba(0,0,0,.06)"; g.fillStyle = "#57606a"; g.font = "12px sans-serif"; g.textAlign = "center"; g.textBaseline = "top";
+  for (let cm = 0; cm <= Lcm + 1e-9; cm += 1) {
+    const X = PAD_L + cm / Lcm * W;
+    g.beginPath(); g.moveTo(X + .5, top); g.lineTo(X + .5, P.h - bottom); g.stroke();
+    if (labels) g.fillText(cm + (cm === 0 ? "" : ""), X, P.h - bottom + 4);
+  }
+  if (labels) { g.textAlign = "right"; g.fillText("x, см", P.w - PAD_R, P.h - bottom + 18); }
+}
+
+// ---------------------------------------------------------------- 2D: вид сбоку
+let yRand = null;
+function drawSide(s) {
+  const P = V.cSide, g = P.g, top = 8, bottom = 6, H = P.h - top - bottom, W = P.w - PAD_L - PAD_R;
+  frame(P, top, bottom, "вид сбоку");
+  xGrid(P, top, bottom, s, false);
+  const step = 6;
+  for (let sp = 0; sp < 2; sp++) {
+    const c = sp ? COL.orange : COL.blue;
+    g.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${sp ? .85 : .55})`;
+    for (let i = sp * 3; i < N; i += step) {
+      const p = sp * N + i;
+      g.fillRect(PAD_L + s.x[p] / s.L * W - 1, top + 4 + yRand[i] * (H - 8) - 1, 2.2, 2.2);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- 2D: поле и потенциал
+function drawField(s) {
+  const P = V.cField, g = P.g, top = 8, bottom = 6, H = P.h - top - bottom, W = P.w - PAD_L - PAD_R;
+  frame(P, top, bottom, "φ и E");
+  xGrid(P, top, bottom, s, false);
+  let Em = 1e-30, Pm = 1e-30;
+  for (let i = 0; i < NG; i++) { Em = Math.max(Em, Math.abs(s.E[i])); Pm = Math.max(Pm, Math.abs(s.phi[i])); }
+  const y0 = top + H / 2;
+  g.strokeStyle = "rgba(0,0,0,.15)"; g.beginPath(); g.moveTo(PAD_L, y0); g.lineTo(P.w - PAD_R, y0); g.stroke();
+  // потенциал: заливка
+  g.beginPath(); g.moveTo(PAD_L, y0);
+  for (let i = 0; i <= NG; i++) g.lineTo(PAD_L + i / NG * W, y0 - s.phi[i % NG] / Pm * H * 0.42);
+  g.lineTo(P.w - PAD_R, y0); g.closePath(); g.fillStyle = "rgba(123,92,240,.12)"; g.fill();
+  g.beginPath();
+  for (let i = 0; i <= NG; i++) g.lineTo(PAD_L + i / NG * W, y0 - s.phi[i % NG] / Pm * H * 0.42);
+  g.strokeStyle = COL.violet; g.lineWidth = 2; g.stroke();
+  g.beginPath();
+  for (let i = 0; i <= NG; i++) g.lineTo(PAD_L + i / NG * W, y0 - s.E[i % NG] / Em * H * 0.42);
+  g.strokeStyle = COL.green; g.lineWidth = 2; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
+  g.fillStyle = "#1f2328"; g.font = "12px sans-serif"; g.textAlign = "left"; g.textBaseline = "top";
+  g.fillText("наибольшее поле " + (Em * E_KV).toPrecision(3) + " кВ/м", PAD_L + 8, top + 6);
+}
+
+// ---------------------------------------------------------------- 2D: фазовый портрет (картинка из всех слоёв)
+let img = null;
+function drawPhase(s, showSep) {
+  const P = V.cPhase, g = P.g, top = 8, bottom = 34, H = P.h - top - bottom, W = P.w - PAD_L - PAD_R;
+  frame(P, top, bottom, "");
+  const vmin = -0.3, vmax = 1.55;
+  const nx = Math.round(W * P.dpr / 2), nv = Math.round(H * P.dpr / 2);
+  if (!img || img.width !== nx || img.height !== nv) img = new ImageData(nx, nv);
+  const cnt = [new Float32Array(nx * nv), new Float32Array(nx * nv)];
+  for (let p = 0; p < 2*N; p++) {
+    const ix = Math.floor(s.x[p] / s.L * nx), iv = Math.floor((vmax - s.v[p]) / (vmax - vmin) * nv);
+    if (ix >= 0 && ix < nx && iv >= 0 && iv < nv) cnt[p < N ? 0 : 1][iv * nx + ix] += 1;
+  }
+  const full = [N / (nx * nv) * 40, N / (nx * nv) * 8];
+  const d = img.data;
+  for (let q = 0; q < nx * nv; q++) {
+    let r = 246, gg = 247, b = 249;
+    for (let sp = 0; sp < 2; sp++) {
+      if (!cnt[sp][q]) continue;
+      const a = Math.sqrt(Math.min(cnt[sp][q] / full[sp], 1)) * 0.95, c = sp ? COL.orange : COL.blue;
+      r += a * (c[0] - r); gg += a * (c[1] - gg); b += a * (c[2] - b);
+    }
+    d[4*q] = r; d[4*q+1] = gg; d[4*q+2] = b; d[4*q+3] = 255;
+  }
+  const tmp = phase.tmp || (phase.tmp = document.createElement("canvas"));
+  tmp.width = nx; tmp.height = nv; tmp.getContext("2d").putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(tmp, PAD_L, top, W, H);
+  g.strokeStyle = "#e1e4e8"; g.strokeRect(PAD_L + .5, top + .5, W - 1, H - 1);
+  xGrid(P, top, bottom, s, true);
+  const Y = (v) => top + (vmax - v) / (vmax - vmin) * H;
+  // оси скоростей
+  g.fillStyle = "#57606a"; g.font = "12px sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
+  for (const v of [0, 0.5, 1, 1.5]) {
+    g.strokeStyle = "rgba(0,0,0,.06)"; g.beginPath(); g.moveTo(PAD_L, Y(v) + .5); g.lineTo(P.w - PAD_R, Y(v) + .5); g.stroke();
+    g.fillText((v * 10).toFixed(0), PAD_L - 6, Y(v));
+  }
+  g.save(); g.translate(16, top + H / 2); g.rotate(-Math.PI / 2); g.textAlign = "center";
+  g.fillText("скорость v, 10⁶ м/с", 0, 0); g.restore();
+  g.setLineDash([4, 4]); g.strokeStyle = "rgba(229,98,42,.6)";
+  g.beginPath(); g.moveTo(PAD_L, Y(1) + .5); g.lineTo(P.w - PAD_R, Y(1) + .5); g.stroke(); g.setLineDash([]);
+  // граница ямы: (v - v_ф)² = (2A/k)·(1 - sin(kx + φ))
+  const [A, ph] = mainWave(s);
+  if (showSep && A > 0.002) {
+    g.strokeStyle = "#1f2328"; g.lineWidth = 1.4;
+    for (const sg of [1, -1]) {
+      g.beginPath();
+      for (let i = 0; i <= 400; i++) {
+        const x = i / 400 * s.L, dv = Math.sqrt(2 * A / s.k * (1 - Math.sin(s.k * x + ph)));
+        const X = PAD_L + i / 400 * W, Yv = Y(s.vph + sg * dv);
+        i ? g.lineTo(X, Yv) : g.moveTo(X, Yv);
+      }
+      g.stroke();
+    }
+    g.lineWidth = 1;
+  }
+  g.fillStyle = "#1f2328"; g.textAlign = "left"; g.textBaseline = "top"; g.font = "12px sans-serif";
+  g.fillText("фазовый портрет: где слой (x) и как быстро летит (v)" + (showSep ? ";  чёрная линия: граница ямы волны" : ""), PAD_L + 8, top + 6);
+}
+const phase = {};
+
+// ---------------------------------------------------------------- 2D: рост волны
+function drawGrow(s) {
+  const P = V.cGrow, g = P.g, l = 64, r = 14, top = 10, bottom = 36, W = P.w - l - r, H = P.h - top - bottom;
+  g.clearRect(0, 0, P.w, P.h); g.fillStyle = "#f6f7f9"; g.fillRect(l, top, W, H);
+  const tEnd = 45 / s.gamma, A0 = s.hist[0][1], Atop = 30 * s.gamma * s.gamma / s.k;
+  const lo = Math.log10(A0 / 3), hi = Math.log10(Atop);
+  const X = (t) => l + t / tEnd * W, Y = (a) => top + (hi - Math.log10(a)) / (hi - lo) * H;
+  g.font = "12px sans-serif"; g.fillStyle = "#57606a";
+  for (let e = Math.ceil(lo + Math.log10(E_KV * 1e3)); e <= hi + Math.log10(E_KV * 1e3); e++) {
+    const y = Y(Math.pow(10, e) / (E_KV * 1e3));
+    g.strokeStyle = "rgba(0,0,0,.06)"; g.beginPath(); g.moveTo(l, y + .5); g.lineTo(l + W, y + .5); g.stroke();
+    g.textAlign = "right"; g.textBaseline = "middle"; g.fillText("10" + sup(e), l - 6, y);
+  }
+  for (let tn = 0; tn <= tEnd * T_NS; tn += 10) {
+    const x = X(tn / T_NS); g.textAlign = "center"; g.textBaseline = "top"; g.fillText(tn, x, top + H + 4);
+  }
+  g.textAlign = "right"; g.fillText("время, нс", l + W, top + H + 18);
+  g.save(); g.translate(14, top + H / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText("поле волны, В/м", 0, 0); g.restore();
+  // теория e^(γt), приложенная в t = 4/γ
+  const j4 = s.hist.findIndex(h => h[0] >= 4 / s.gamma);
+  if (j4 > 0) {
+    const [ta, aa] = s.hist[j4];
+    g.setLineDash([5, 4]); g.strokeStyle = "#6b7280"; g.beginPath();
+    for (let i = 0; i <= 60; i++) { const t = i / 60 * tEnd, a = aa * Math.exp(s.gamma * (t - ta)); if (a > Atop) break; i ? g.lineTo(X(t), Y(a)) : g.moveTo(X(t), Y(a)); }
+    g.stroke(); g.setLineDash([]);
+  }
+  g.strokeStyle = COL.green; g.lineWidth = 2; g.beginPath();
+  const st = Math.max(1, Math.floor(s.hist.length / 800));
+  for (let j = 0; j < s.hist.length; j += st) { const [t, a] = s.hist[j]; j ? g.lineTo(X(t), Y(a)) : g.moveTo(X(t), Y(a)); }
+  g.stroke(); g.lineWidth = 1;
+  if (s.sat !== null) {
+    const [t, a] = s.hist[s.sat];
+    g.fillStyle = "#1f2328"; g.beginPath(); g.arc(X(t), Y(a), 5, 0, 7); g.fill();
+    g.textAlign = "left"; g.textBaseline = "bottom"; g.fillText("рост остановился", X(t) + 8, Y(a) - 4);
+  }
+  g.textAlign = "right"; g.textBaseline = "bottom"; g.fillStyle = "#57606a";
+  g.fillText("зелёная: расчёт частиц;  пунктир: теория, рост как e^(γt)", l + W - 8, top + H - 6);
+}
+function sup(e) { const m = "⁰¹²³⁴⁵⁶⁷⁸⁹"; return (e < 0 ? "⁻" : "") + String(Math.abs(e)).split("").map(c => m[+c]).join(""); }
+
+// ---------------------------------------------------------------- 2D: γ(k)
+let gkCurve = null;
+function drawGk(s) {
+  const P = V.cGk, g = P.g, l = 56, r = 14, top = 10, bottom = 36, W = P.w - l - r, H = P.h - top - bottom;
+  g.clearRect(0, 0, P.w, P.h); g.fillStyle = "#f6f7f9"; g.fillRect(l, top, W, H);
+  if (!gkCurve || gkCurve.alpha !== s.alpha) {
+    gkCurve = { alpha: s.alpha, pts: [] };
+    for (let i = 0; i <= 300; i++) { const K = 0.45 * s.k + i / 300 * 1.25 * s.k; gkCurve.pts.push([K, growth(K, s.alpha)[0]]); }
+  }
+  const k0 = gkCurve.pts[0][0], k1 = gkCurve.pts[300][0], gm = 1.35 * s.gamma;
+  const X = (K) => l + (K - k0) / (k1 - k0) * W, Y = (G) => top + H - G / gm * H;
+  g.font = "12px sans-serif"; g.fillStyle = "#57606a";
+  for (let kc = Math.ceil(k0 / X_CM); kc <= k1 / X_CM; kc++) { g.textAlign = "center"; g.textBaseline = "top"; g.fillText(kc, X(kc * X_CM), top + H + 4); }
+  g.textAlign = "right"; g.fillText("волновое число k = 2π/λ, 1/см", l + W, top + H + 18);
+  const gs = gm * WP / 1e8, stp = gs > 20 ? 5 : gs > 8 ? 2 : 1;
+  for (let G = 0; G <= gs; G += stp) { const y = Y(G * 1e8 / WP); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(G, l - 6, y);
+    g.strokeStyle = "rgba(0,0,0,.06)"; g.beginPath(); g.moveTo(l, y + .5); g.lineTo(l + W, y + .5); g.stroke(); }
+  g.save(); g.translate(14, top + H / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText("γ, 10⁸ 1/с", 0, 0); g.restore();
+  g.strokeStyle = COL.violet; g.lineWidth = 2; g.beginPath();
+  gkCurve.pts.forEach(([K, G], i) => i ? g.lineTo(X(K), Y(G)) : g.moveTo(X(K), Y(G))); g.stroke(); g.lineWidth = 1;
+  g.setLineDash([3, 3]); g.strokeStyle = "#6b7280"; g.beginPath(); g.moveTo(X(1) + .5, top); g.lineTo(X(1) + .5, top + H); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#57606a"; g.textAlign = "left"; g.textBaseline = "top"; g.fillText("k = ω_p/v_b", X(1) + 4, top + H - 18);
+  if (s.gMeas) { g.fillStyle = COL.green; g.beginPath(); g.arc(X(s.k), Y(s.gMeas), 6, 0, 7); g.fill(); }
+  g.fillStyle = "#57606a"; g.textAlign = "right"; g.fillText("линия: теория;  зелёная точка: расчёт частиц", l + W - 8, top + 6);
+}
+
+// ---------------------------------------------------------------- 3D
+const cam = { yaw: -0.5, pitch: 0.38, dist: 30, drag: null };
+let pts3 = null, ions3 = null;
+function make3d() {
+  const rnd = mulberry(7);
+  pts3 = []; ions3 = [];
+  const nShow = 1400;
+  for (let sp = 0; sp < 2; sp++)
+    for (let q = 0; q < nShow; q++) {
+      const i = Math.floor((q + 0.5) * N / nShow), r = Math.sqrt(rnd()), a = rnd() * 2 * Math.PI;
+      pts3.push({ p: sp * N + i, y: r * Math.cos(a), z: r * Math.sin(a) });
+    }
+  for (let q = 0; q < 900; q++) { const r = Math.sqrt(rnd()), a = rnd() * 2 * Math.PI; ions3.push({ x: rnd(), y: r * Math.cos(a), z: r * Math.sin(a) }); }
+  yRand = new Float32Array(N); for (let i = 0; i < N; i++) yRand[i] = rnd();
+}
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const LEN = 22, RAD = 2.0;           // трубка в «картиночных» единицах
+function proj(P, X, Y, Z) {
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  let x = cy * X + sy * Z, z = -sy * X + cy * Z, y = Y;
+  const y2 = cp * y - sp * z, z2 = sp * y + cp * z;
+  const f = Math.min(P.w * 0.82, P.h * 2.4) / LEN * 30 / (cam.dist + z2);   // трубка на 80 % ширины
+  return [P.w / 2 + x * f, P.h * 0.55 - y2 * f, z2, f];
+}
+function draw3d(s, opt) {
+  const P = V.c3d, g = P.g;
+  g.clearRect(0, 0, P.w, P.h);
+  const grd = g.createLinearGradient(0, 0, 0, P.h); grd.addColorStop(0, "#fbfcfd"); grd.addColorStop(1, "#eef1f5");
+  g.fillStyle = grd; g.fillRect(0, 0, P.w, P.h);
+  const XW = (x) => (x / s.L - 0.5) * LEN;
+  // трубка: кольца и продольные линии
+  g.lineWidth = 1;
+  for (let q = 0; q <= 16; q++) {
+    const X = (q / 16 - 0.5) * LEN; g.beginPath();
+    for (let a = 0; a <= 48; a++) { const t = a / 48 * 2 * Math.PI, [u, v] = proj(P, X, RAD * Math.cos(t), RAD * Math.sin(t)); a ? g.lineTo(u, v) : g.moveTo(u, v); }
+    g.strokeStyle = q % 2 ? "rgba(60,70,90,.08)" : "rgba(60,70,90,.16)"; g.stroke();
+  }
+  for (let a = 0; a < 12; a++) {
+    const t = a / 12 * 2 * Math.PI, [u1, v1] = proj(P, -LEN / 2, RAD * Math.cos(t), RAD * Math.sin(t)), [u2, v2] = proj(P, LEN / 2, RAD * Math.cos(t), RAD * Math.sin(t));
+    g.strokeStyle = "rgba(60,70,90,.10)"; g.beginPath(); g.moveTo(u1, v1); g.lineTo(u2, v2); g.stroke();
+  }
+  // ионы
+  if (opt.ions) { g.fillStyle = "rgba(154,160,166,.55)";
+    for (const o of ions3) { const [u, v, , f] = proj(P, (o.x - 0.5) * LEN, o.y * RAD, o.z * RAD); const r = Math.max(1, f * 0.035); g.fillRect(u - r / 2, v - r / 2, r, r); } }
+  // частицы: сначала дальние
+  const list = pts3.map(o => { const X = XW(s.x[o.p]), pr = proj(P, X, o.y * RAD, o.z * RAD); return [pr[2], pr[0], pr[1], pr[3], o.p >= N]; });
+  list.sort((a, b) => b[0] - a[0]);
+  for (const [, u, v, f, beam] of list) {
+    const c = beam ? COL.orange : COL.blue, r = Math.max(1.4, f * (beam ? 0.06 : 0.05));
+    g.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${beam ? .9 : .6})`; g.beginPath(); g.arc(u, v, r, 0, 7); g.fill();
+  }
+  // один слой: диск электронов пучка
+  if (opt.sheet) {
+    const p = N + Math.floor(N * 0.37), X = XW(s.x[p]);
+    g.beginPath();
+    for (let a = 0; a <= 48; a++) { const t = a / 48 * 2 * Math.PI, [u, v] = proj(P, X, RAD * Math.cos(t), RAD * Math.sin(t)); a ? g.lineTo(u, v) : g.moveTo(u, v); }
+    g.fillStyle = "rgba(229,98,42,.16)"; g.fill(); g.strokeStyle = "rgba(229,98,42,1)"; g.lineWidth = 2.2; g.stroke(); g.lineWidth = 1;
+    const [u, v] = proj(P, X, RAD * 1.05, 0);
+    g.fillStyle = "#b8461a"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.textBaseline = "bottom";
+    g.fillText("один слой = одна «частица»", u, v - 26);
+    g.font = "12px sans-serif"; g.fillText("v = " + (s.v[p] * 10).toFixed(1) + "·10⁶ м/с", u, v - 12);
+  }
+  // поле E над трубкой
+  let Em = 1e-30; for (let i = 0; i < NG; i++) Em = Math.max(Em, Math.abs(s.E[i]));
+  const base = RAD + 1.6, amp = 1.0;
+  g.strokeStyle = "rgba(31,157,115,.25)"; g.beginPath();
+  { const [a1, b1] = proj(P, -LEN / 2, base, 0), [a2, b2] = proj(P, LEN / 2, base, 0); g.moveTo(a1, b1); g.lineTo(a2, b2); } g.stroke();
+  g.strokeStyle = COL.green; g.lineWidth = 2.2; g.beginPath();
+  for (let i = 0; i <= NG; i += 2) { const [u, v] = proj(P, (i / NG - 0.5) * LEN, base + s.E[i % NG] / Em * amp, 0); i ? g.lineTo(u, v) : g.moveTo(u, v); }
+  g.stroke(); g.lineWidth = 1;
+  const [lu, lv] = proj(P, -LEN / 2, base + amp + 0.25, 0);
+  g.fillStyle = COL.green; g.font = "bold 12px sans-serif"; g.textAlign = "left"; g.textBaseline = "bottom"; g.fillText("поле E вдоль трубки", lu, lv);
+  // стрелка пучка
+  const [au, av] = proj(P, -LEN / 2 - 2.6, 0, 0), [bu, bv] = proj(P, -LEN / 2 - 0.4, 0, 0);
+  g.strokeStyle = "#e5622a"; g.lineWidth = 3; g.beginPath(); g.moveTo(au, av); g.lineTo(bu, bv); g.stroke(); g.lineWidth = 1;
+  const ang = Math.atan2(bv - av, bu - au); g.fillStyle = "#e5622a"; g.beginPath(); g.moveTo(bu, bv);
+  g.lineTo(bu - 12 * Math.cos(ang - 0.4), bv - 12 * Math.sin(ang - 0.4)); g.lineTo(bu - 12 * Math.cos(ang + 0.4), bv - 12 * Math.sin(ang + 0.4)); g.fill();
+  g.textAlign = "center"; g.textBaseline = "top"; g.font = "bold 12px sans-serif"; g.fillText("пучок", au, av + 8);
+  // ось x
+  const [xu, xv] = proj(P, LEN / 2 + 0.6, -RAD - 0.3, 0); g.fillStyle = "#57606a"; g.font = "13px sans-serif"; g.fillText("x", xu, xv);
+}
+
+// ---------------------------------------------------------------- стадии и числа
+const STAGES = [
+  ["1. НАЧАЛО", "Пучок почти ровный: его плотность неровная всего на 0,01 %. Из этой неровности начинает расти волна."],
+  ["2. РОСТ", "Волна тормозит электроны пучка, и они собираются в сгустки (оранжевые сгущения сбоку и на 3D). Сгустки отдают волне энергию, волна растёт как e^(γt): на графике роста это прямая линия."],
+  ["3. ЗАХВАТ, РОСТ ОСТАНОВИЛСЯ", "Волна стала такой сильной, что электроны пучка больше не обгоняют её, а застряли в её ямах (внутри чёрной линии на фазовом портрете). Рост остановился."],
+  ["4. ВИХРИ", "Захваченные электроны крутятся в ямах «вихрями»: полоборота отдают энергию волне, полоборота забирают обратно. Волне больше ничего не достаётся. Пучок расплылся по скоростям."]];
+function stageOf(s) {
+  if (s.t < 4 / s.gamma) return 0;
+  if (s.sat === null) return 1;
+  return s.t - s.hist[s.sat][0] < 6 / s.gamma ? 2 : 3;
+}
+function info(s) {
+  const st = stageOf(s);
+  document.getElementById("stHead").textContent = STAGES[st][0];
+  document.getElementById("stBody").textContent = STAGES[st][1];
+  for (let i = 0; i < 4; i++) document.getElementById("s" + (i + 1)).className = i === st ? "on" : "";
+  document.getElementById("vT").textContent = (s.t * T_NS).toFixed(1);
+  document.getElementById("vA").textContent = (mainWave(s)[0] * E_KV).toPrecision(3);
+  document.getElementById("vW").textContent = (beamLoss(s) * 100).toFixed(1);
+  document.getElementById("vG").textContent = s.gMeas ? (s.gMeas * WP / 1e8).toFixed(2) : "...";
+  document.getElementById("vInfo").textContent =
+    "Теория: γ = " + (s.gamma * WP / 1e8).toFixed(2) + "·10⁸ 1/с, самая быстрая волна λ = " + (2 * Math.PI / s.k * X_CM).toFixed(2) +
+    " см, её скорость " + s.vph.toFixed(2) + " от скорости пучка." +
+    (s.sat !== null ? " Рост остановился при t = " + (s.hist[s.sat][0] * T_NS).toFixed(1) + " нс, поле " + (s.hist[s.sat][1] * E_KV).toFixed(1) + " кВ/м." : "");
+}
+
+// ---------------------------------------------------------------- управление
+let running = false;
+const $ = (id) => document.getElementById(id);
+function opt() { return { sep: $("sep").checked, sheet: $("sheet").checked, ions: $("ions").checked }; }
+function drawAll() { const o = opt(); draw3d(S, o); drawSide(S); drawField(S); drawPhase(S, o.sep); drawGrow(S); drawGk(S); info(S); }
+function reset() { S = makeSim(+$("alpha").value); drawAll(); }
+$("play").onclick = () => { running = !running; $("play").textContent = running ? "‖ Пауза" : "▶ Пуск"; };
+$("reset").onclick = reset; $("alpha").onchange = reset;
+for (const id of ["sep", "sheet", "ions"]) $(id).onchange = drawAll;
+const c3 = $("c3d");
+c3.addEventListener("mousedown", e => { cam.drag = [e.clientX, e.clientY, cam.yaw, cam.pitch]; });
+window.addEventListener("mouseup", () => { cam.drag = null; });
+window.addEventListener("mousemove", e => { if (!cam.drag) return;
+  cam.yaw = cam.drag[2] + (e.clientX - cam.drag[0]) * 0.008;
+  cam.pitch = Math.max(-1.2, Math.min(1.2, cam.drag[3] + (e.clientY - cam.drag[1]) * 0.006)); if (!running) draw3d(S, opt()); });
+c3.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(10, Math.min(45, cam.dist * (1 + e.deltaY * 0.001))); if (!running) draw3d(S, opt()); }, { passive: false });
+window.addEventListener("resize", () => { setupAll(); img = null; drawAll(); });
+
+let last = 0;
+function loop(ts) {
+  if ($("spin").checked && !cam.drag) { cam.yaw += 0.0025; }
+  if (running && S.t < 45 / S.gamma) {
+    const n = +$("speed").value;
+    for (let i = 0; i < n; i++) step(S);
+    drawAll();
+  } else {
+    if (running) { running = false; $("play").textContent = "▶ Пуск"; }
+    if ($("spin").checked && ts - last > 30) { draw3d(S, opt()); last = ts; }
+  }
+  requestAnimationFrame(loop);
+}
+setupAll(); make3d(); reset(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
