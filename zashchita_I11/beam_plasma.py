@@ -16,8 +16,8 @@
     с участием В. Е. Фортова). Сравнение расчёта с измерениями на МКС.
 
 Что такое x и v. x — координата вдоль трубки, по которой летит пучок (в см).
-    Поперёк трубки всё одинаково (это и есть 1D), поэтому одна «частица» расчёта —
-    тонкий слой электронов поперёк трубки. У слоя два числа: где он (x) и как быстро
+    Поперёк пучка всё одинаково (это и есть 1D), поэтому одна «частица» расчёта —
+    тонкий слой электронов поперёк пучка. У слоя два числа: где он (x) и как быстро
     летит (v). Концы куска длиной L склеены в кольцо: слой, вылетевший справа,
     влетает слева.
 
@@ -334,7 +334,7 @@ M_NE = 20.1797 * AMU               # масса иона неона, кг
 PK4 = dict(p=40.0, T_g=300.0, n_e=1.27e14, T_e=8.56 * 11604.5, T_i=0.025 * 11604.5,
            n_d=1.0e11, Z_d=2200.0, d=3.38e-6, m_d=3.1e-14)
 ISS = dict(k=3.9e3, vph=(16e-3, 33e-3), nu=105.0, E_cr=152.0, E=240.0)   # измерено на МКС [8]
-FIELDS = [180.0, 200.0, 240.0, 300.0, 400.0]                            # поле разряда, В/м (ползунок)
+FIELDS = [150.0, 180.0, 200.0, 240.0, 300.0, 400.0]                     # поле разряда, В/м (ползунок; 1.5 — ниже порога)
 
 
 def dust_plasma(E=240.0):
@@ -988,6 +988,9 @@ class DustWindow:
         self.sc = self.ax_cl.scatter([], [], s=2.0, c="#e9f3ff", linewidths=0)
         self.im_st = self.ax_st.imshow(np.zeros((2, 2)), origin="lower", aspect="auto", cmap="turbo",
                                        vmin=0, vmax=2.5, interpolation="nearest")
+        self.ax_st.text(0.01, 0.97, "каждый столбик — снимок облака в момент t;\nнаклонная полоса — гребень пыли бежит вдоль x",
+                        transform=self.ax_st.transAxes, va="top", fontsize=8.8, color=COL["text"],
+                        bbox=dict(boxstyle="round,pad=0.3", fc=COL["panel"], ec=COL["edge"], alpha=0.85))
         cb = fig.colorbar(self.im_st, ax=self.ax_st, pad=0.01, fraction=0.04)
         cb.set_label("n/n₀")
         self.ln_gr, = self.ax_gr.plot([], [], color=COL["field"], lw=2, label="расчёт частиц")
@@ -1042,7 +1045,7 @@ class DustWindow:
         self.st = np.ones((s.ng // 2, self.NT))
         self.im_st.set_extent([0, self.T_view, 0, X])
         self.ax_gr.set_xlim(0, self.T_view)
-        self.ax_gr.set_ylim(3e-4, 3)
+        self.ax_gr.set_ylim(3e-4 if s.gamma0 > 0 else 1e-6, 3)
         self.th_anchor = None
         self.ln_gr_th.set_data([], [])
         kk = np.linspace(0.3, 2.6 * s.k0 / 1e3, 400) * 1e3
@@ -1080,13 +1083,13 @@ class DustWindow:
         t = np.array(s.hist_t)
         a = np.array(s.hist_a)[:, s.m0]
         self.ln_gr.set_data(t, a)
-        if s.gamma0 > 0 and s.stage >= 1 and self.th_anchor is None:
+        if s.stage >= 1 and self.th_anchor is None:
             self.th_anchor = (s.t, s.amplitude())
-        if s.gamma0 > 0 and self.th_anchor is not None:
+        if self.th_anchor is not None:                      # ниже порога γ < 0: теория — спад
             t0, a0 = self.th_anchor
             tt = np.linspace(0, self.T_view, 60)
             yy = a0 * np.exp(s.gamma0 * (tt - t0))
-            ok = yy < 1.5
+            ok = (yy < 1.5) & (yy > 1e-6)
             self.ln_gr_th.set_data(tt[ok], yy[ok])
         if s.gamma_meas is not None:
             self.pt_gk.set_data([s.k_modes[s.m0] / 1e3], [s.gamma_meas])
@@ -1097,7 +1100,7 @@ class DustWindow:
         lam = 2 * np.pi / s.k_modes[s.m0] * 1e3
         L = ["                     расчёт         МКС (статья 2018)",
              f"длина волны          {lam:5.2f} мм       {2 * np.pi / ISS['k'] * 1e3:.2f} мм",
-             f"скорость гребней     " + (f"{abs(s.crest_v) * 1e3:5.1f} мм/с" if s.crest_v else "  —      ")
+             f"скорость гребней     " + (f"{abs(s.crest_v) * 1e3:5.1f} мм/с" if s.crest_v and s.gamma0 > 0 and s.stage >= 2 else "  —      ")
              + "     16–33 мм/с",
              f"трение пыли о газ    {d['nu_d']:5.0f} 1/с      {ISS['nu']:.0f} 1/с",
              f"порог по полю        {self.E_thr / 100:5.2f} В/см     {ISS['E_cr'] / 100:.2f} В/см (оценка)",
@@ -1118,8 +1121,10 @@ DUST_STAGES = [
     ("4. РОСТ ОСТАНОВИЛСЯ", "Волна больше не растёт: энергия, которую приносят ионы, уходит в трение пыли о газ. "
                             "Гребни бегут дальше; сравни их скорость с измеренной на МКС (таблица справа)."),
 ]
-DUST_BELOW = ("ПОЛЕ НИЖЕ ПОРОГА", "Ионы текут слишком медленно: трение пыли о газ отнимает больше энергии, "
-                                  "чем приносят ионы. Волна не растёт, облако остаётся ровным.")
+DUST_BELOW = ("ПОЛЕ НИЖЕ ПОРОГА (порог 1.68 В/см)",
+              "Ионы текут слишком медленно: трение пыли о газ отнимает больше энергии, чем приносят ионы. "
+              "Волна не растёт, а затухает (график 3 идёт вниз, γ < 0), облако остаётся ровным. "
+              "Поставь поле 2.4 В/см — волны появятся.")
 
 
 def main():
