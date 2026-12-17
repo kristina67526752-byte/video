@@ -5,7 +5,7 @@
 Запуск (нужны numpy и matplotlib):
     python3 beam_plasma_simple.py           окно 1: пучок электронов в плазме
     python3 beam_plasma_simple.py --dust    окно 2: пылевая плазма (опыт PK-4 на МКС)
-    python3 beam_plasma_simple.py --test    6 автоматических проверок
+    python3 beam_plasma_simple.py --test    8 автоматических проверок (--table: таблица насыщения)
 
 ЧТО МОДЕЛИРУЕМ
     Окно 1. Кусок плазмы длиной 8,55 см. В нём неподвижные ионы, электроны плазмы
@@ -24,7 +24,7 @@
 РАЗДЕЛЫ ФАЙЛА
     1. Постоянные
     2. Пучок: теория
-    3. Пучок: расчёт частиц
+    3. Пучок: расчёт частиц; солитоны (огибающая волны после остановки роста)
     4. Пылевая плазма: теория и расчёт частиц
     5. Окна с графиками
     6. Проверки и запуск
@@ -249,6 +249,102 @@ class BeamPIC:
         A, phase = self.amplitude(), np.angle(self.Ek[self.m])
         dv = np.sqrt(2 * E_CHARGE * A / (M_E * self.k_main) * (1 - np.sin(self.k_main * x + phase)))
         return self.v_phase + dv, self.v_phase - dv
+
+# =============================================================================
+# 3б. СОЛИТОНЫ: что происходит с волной после остановки роста [10, 11]
+#
+#    После остановки роста поле это почти ровная синусоида (8 горбов) с амплитудой A.
+#    Дальше медленно меняется только её огибающая a(x, t): высота горбов в месте x.
+#    Уравнение для огибающей с нелинейным сдвигом частоты (подсказка из задания) [10]:
+#        i·∂a/∂t + P·∂²a/∂x² + Q·|a|²·a = 0
+#      P·∂²a/∂x²: дисперсия, P = (3/2)·ω_p·λ_D²: волны разной длины бегут по-разному;
+#      Q·|a|²·a: нелинейный сдвиг частоты, Q = ω_p·ε₀ / (8·n·T). Сильное поле выталкивает
+#      плазму, там частота волны ниже, и волна стягивается туда ещё сильнее.
+#    Ровная волна неустойчива (модуляционная неустойчивость): быстрее всего растёт
+#    модуляция с волновым числом K = A·√(Q/P), со скоростью Q·A². Волна распадается на
+#    отдельные горбы, солитоны: a = a_max / ch(x / w), ширина w = √(2P/Q) / a_max.
+#    Солитоны бегут и сталкиваются, спектр волн расширяется: переход к турбулентности.
+#    В опыте такие горбы поля, рождённые пучком, видели Вонг и Куон [11].
+#    Решаем «расщеплением»: полшага дисперсии через Фурье, шаг сдвига частоты, полшага дисперсии.
+#
+#    [10] Захаров В. Е. Коллапс ленгмюровских волн. ЖЭТФ. 1972. Т. 62. С. 1745.
+#    [11] Wong A. Y., Quon B. H. Phys. Rev. Lett. 1975. V. 34. P. 1499.
+#    [12] Веденов А. А., Велихов Е. П., Сагдеев Р. З.: квазилинейная теория (1961).
+# =============================================================================
+T_E = 2.5     # температура электронов плазмы для этой части, эВ (обычная для газового разряда)
+
+
+class Envelope:
+    """Огибающая волны a(x, t), В/м. Время t отсчитываем от остановки роста."""
+
+    def __init__(self, n_p, A0, L, ng=4096, noise=0.01, seed=1):
+        wp = float(plasma_frequency(n_p))
+        T = T_E * E_CHARGE                                    # температура, Дж
+        self.lambda_D = np.sqrt(EPS0 * T / (n_p * E_CHARGE ** 2))   # дебаевский радиус, м
+        self.P = 1.5 * wp * self.lambda_D ** 2                # дисперсия, м²/с
+        self.Q = wp * EPS0 / (8 * n_p * T)                    # нелинейный сдвиг частоты
+        self.A0, self.L, self.ng = A0, L, ng
+        self.x = np.arange(ng) * L / ng
+        self.K = 2 * np.pi * np.fft.fftfreq(ng, L / ng)       # волновые числа огибающей, 1/м
+        self.K_mi = A0 * np.sqrt(self.Q / self.P)             # самая быстрая модуляция, 1/м
+        self.rate_mi = self.Q * A0 ** 2                       # её скорость роста, 1/с
+        # затравка: плавные неровности высотой 1 % (в настоящей плазме это шум)
+        rng = np.random.default_rng(seed)
+        bump = np.fft.fft(rng.standard_normal(ng) + 1j * rng.standard_normal(ng))
+        bump[np.abs(self.K) > 4 * self.K_mi] = 0
+        bump = np.fft.ifft(bump)
+        self.a = A0 * (1 + noise * bump / bump.std())
+        self.t = 0.0
+        self.N0 = self.norm()
+        self.spec0 = self.spectrum()
+
+    def step_to(self, t_end):
+        """Решаем уравнение до момента t_end."""
+        while self.t < t_end:
+            dt = min(0.02 / (self.Q * np.abs(self.a).max() ** 2), t_end - self.t)
+            half = np.exp(-0.5j * self.P * self.K ** 2 * dt)  # полшага дисперсии
+            a = np.fft.ifft(half * np.fft.fft(self.a))
+            a *= np.exp(1j * self.Q * np.abs(a) ** 2 * dt)    # шаг сдвига частоты (точно)
+            self.a = np.fft.ifft(half * np.fft.fft(a))
+            self.t += dt
+
+    def norm(self):
+        """Средний квадрат огибающей: по уравнению он не меняется (проверка точности)."""
+        return float(np.mean(np.abs(self.a) ** 2))
+
+    def spectrum(self):
+        """Спектр волн: доля энергии в каждом волновом числе K."""
+        S = np.abs(np.fft.fft(self.a)) ** 2
+        return S / S.sum()
+
+    def solitons(self, level=1.5):
+        """Горбы выше level·A0: сколько их; высота самого высокого; его ширина w из расчёта
+        (по кривизне вершины: у a/ch(x/w) вершина a·(1 - x²/(2w²))) и по теории √(2P/Q)/a_max."""
+        m = np.abs(self.a)
+        peaks = (m > np.roll(m, 1)) & (m >= np.roll(m, -1)) & (m > level * self.A0)
+        i = int(m.argmax())
+        d2 = np.real(np.fft.ifft(-self.K ** 2 * np.fft.fft(m)))[i]
+        w_calc = np.sqrt(-m[i] / d2) if d2 < 0 else float("nan")
+        return int(peaks.sum()), m[i], w_calc, np.sqrt(2 * self.P / self.Q) / m[i]
+
+
+def saturation_table(cases=((0.001, 1e7), (0.002, 1e7), (0.005, 1e7), (0.01, 1e7), (0.02, 1e7),
+                            (0.05, 1e7), (0.01, 5e6), (0.01, 2e7))):
+    """Вычислительный эксперимент: амплитуда насыщения при разных n_b/n_p и v_b.
+    Три числа: расчёт частиц; захват (ω_B = 1,77γ [3]): A = 3,12·γ²·m/(e·k);
+    квазилинейная теория [12]: пучок расплывается в «плато» скоростей от 0 до v_b. Его энергия
+    падает с n_b·m·v_b²/2 до n_b·m·v_b²/6, то есть волнам уходит 2/3. Половина энергии волны
+    это поле: ε₀·A²/4 = n_b·m·v_b²/6, отсюда A = √(2·n_b·m·v_b² / (3·ε₀))."""
+    rows = []
+    for alpha, vb in cases:
+        s = BeamPIC(alpha=alpha, vb=vb)
+        while s.saturation() is None and s.t < 40 / s.gamma_th:
+            s.step(20)
+        A = s.hist_A[s.saturation()]
+        A_trap = 3.12 * s.gamma_th ** 2 * M_E / (E_CHARGE * s.k_main)
+        A_ql = np.sqrt(2 * s.n_b * M_E * vb ** 2 / (3 * EPS0))
+        rows.append((alpha, vb, A, A_trap, A_ql))
+    return rows
 
 
 # =============================================================================
@@ -497,7 +593,8 @@ class Smooth:
     def redraw(self):
         """Один кадр: фон плюс то, что меняется."""
         c = self.fig.canvas
-        if self.bg is None:
+        if self.bg is None or getattr(self, "dirty", False):  # фон изменился: рисуем всё заново
+            self.dirty = False
             c.draw_idle()
             return
         c.restore_region(self.bg)
@@ -507,36 +604,44 @@ class Smooth:
 
 
 class BeamWindow(Smooth):
-    """Окно 1 «Пучок в плазме»: 4 графика, таблица чисел, кнопки и ползунки."""
+    """Окно 1 «Пучок в плазме»: 6 графиков, таблица чисел, кнопки и ползунки.
+    Верхний ряд: волна растёт (частицы, рост, теория γ(k)). Нижний ряд: что дальше (поле,
+    солитоны, спектр волн)."""
 
     def __init__(self):
         import matplotlib.pyplot as plt
         from matplotlib.widgets import Button
         plt.rcParams.update(STYLE)
         self.plt = plt
-        fig = self.fig = plt.figure(figsize=(14, 8.2))
+        fig = self.fig = plt.figure(figsize=(14, 8.4))
         fig.canvas.manager.set_window_title("Пучок в плазме")
-        fig.text(0.06, 0.968, "Пучок электронов в плазме: волна растёт, захватывает электроны "
-                 "и перестаёт расти", fontsize=13, weight="bold")
-        self.model = fig.text(0.06, 0.94, "", fontsize=8.8, color=GREY)
-        self.ax_ph = fig.add_axes([0.06, 0.56, 0.47, 0.33])
-        self.ax_E = fig.add_axes([0.06, 0.29, 0.47, 0.15])
+        fig.text(0.05, 0.968, "Пучок электронов в плазме: волна растёт, захватывает электроны, "
+                 "перестаёт расти и распадается на солитоны", fontsize=13, weight="bold")
+        self.model = fig.text(0.05, 0.94, "", fontsize=8.8, color=GREY)
+        self.ax_ph = fig.add_axes([0.05, 0.60, 0.40, 0.295])
+        self.ax_A = fig.add_axes([0.55, 0.60, 0.175, 0.295])
+        self.ax_g = fig.add_axes([0.80, 0.60, 0.175, 0.235])
+        self.ax_E = fig.add_axes([0.05, 0.30, 0.40, 0.19])
         self.ax_E2 = self.ax_E.twinx()
-        self.ax_A = fig.add_axes([0.64, 0.64, 0.33, 0.25])
-        self.ax_g = fig.add_axes([0.64, 0.36, 0.33, 0.20])
-        self.text = fig.text(0.62, 0.275, "", family="DejaVu Sans Mono", fontsize=8.4, va="top")
-        self.stage = fig.text(0.06, 0.20, "", fontsize=9.5, va="top")
+        self.ax_S = fig.add_axes([0.55, 0.30, 0.155, 0.19])
+        self.ax_sp = fig.add_axes([0.80, 0.30, 0.175, 0.19])
+        self.ax_g_top = None
+        self.text = fig.text(0.55, 0.215, "", family="DejaVu Sans Mono", fontsize=8.0, va="top",
+                             linespacing=1.25)
+        self.stage = fig.text(0.05, 0.215, "", fontsize=9.3, va="top")
+        self.show_sep = True                                  # белая линия на графике 1
         self.btn = []
-        for x, w, label, cb in ((0.06, 0.09, "Пуск / пауза", self.toggle),
-                                (0.16, 0.09, "Заново", self.reset),
-                                (0.26, 0.12, "Пылевая плазма →", self.open_dust)):
-            b = Button(fig.add_axes([x, 0.025, w, 0.045]), label, color="#33332f", hovercolor="#4a4a44")
+        for x, w, label, cb in ((0.05, 0.085, "Пуск / пауза", self.toggle),
+                                (0.145, 0.075, "Заново", self.reset),
+                                (0.23, 0.12, "граница ямы: ВКЛ", self.toggle_sep),
+                                (0.36, 0.11, "Пылевая плазма →", self.open_dust)):
+            b = Button(fig.add_axes([x, 0.02, w, 0.045]), label, color="#33332f", hovercolor="#4a4a44")
             b.label.set_color("#f0efec")
             b.on_clicked(lambda _, f=cb: f())
             self.btn.append(b)
-        self.s_alpha = ChoiceSlider(fig, [0.48, 0.04, 0.12, 0.03], "n_b/n_p",
+        self.s_alpha = ChoiceSlider(fig, [0.10, 0.085, 0.12, 0.025], "n_b/n_p",
                                     [0.001, 0.002, 0.005, 0.01, 0.02, 0.05], 3, lambda v: f"{v:g}")
-        self.s_vb = ChoiceSlider(fig, [0.75, 0.04, 0.12, 0.03], "v_b, 10⁶ м/с",
+        self.s_vb = ChoiceSlider(fig, [0.34, 0.085, 0.10, 0.025], "v_b, 10⁶ м/с",
                                  [5e6, 1e7, 2e7], 1, lambda v: f"{v / 1e6:g}")
         for sl in (self.s_alpha, self.s_vb):
             sl.s.on_changed(lambda _: self.reset())
@@ -553,8 +658,8 @@ class BeamWindow(Smooth):
         self.show = np.r_[np.arange(0, s.N, every), s.N + np.arange(0, s.N, every)]   # какие слои рисуем
         self.model.set_text(f"Модель: кусок плазмы длиной {s.L * 100:.2f} см (8 длин волны), концы "
                             "склеены в кольцо. 1D: всё меняется только вдоль пучка, по x. "
-                            "Ионы стоят на месте.")
-        for ax in (self.ax_ph, self.ax_E, self.ax_E2, self.ax_A, self.ax_g):
+                            "Ионы стоят на месте. Графики 5, 6: огибающая волны (отдельное уравнение).")
+        for ax in (self.ax_ph, self.ax_E, self.ax_E2, self.ax_A, self.ax_g, self.ax_S, self.ax_sp):
             ax.cla()
         # 1. частицы: где и как быстро
         ax = self.ax_ph
@@ -593,30 +698,83 @@ class BeamWindow(Smooth):
         self.E_scale = s.gamma_th ** 2 * M_E / (E_CHARGE * s.k_main)   # масштаб поля, В/м
         ax.set_ylim(s.amplitude() / 3, 30 * self.E_scale)
         self.ln_A, = ax.plot([], [], color=GREEN, lw=1.5, label="расчёт частиц")
-        self.ln_th, = ax.plot([], [], "--", color=GREY, lw=1.2, label="теория: рост как e^(γt)")
+        self.ln_th, = ax.plot([], [], "--", color=GREY, lw=1.2, label="теория: e^(γt)")
         self.pt_sat, = ax.plot([], [], "o", color="white", ms=6, label="рост остановился")
-        ax.legend(loc="lower right")
-        # 4. теория: какие волны растут
+        ax.legend(loc="lower right", fontsize=7.5)
+        # 4. теория: какие волны растут, γ(k); сверху та же ось в длинах волн λ = 2π/k
         ax = self.ax_g
-        ax.set_title("4. Теория: скорость роста γ для волн разной длины")
-        ax.set_xlabel("длина волны λ, см")
+        if self.ax_g_top is not None:
+            self.ax_g_top.remove()
+        ax.set_title("4. Теория: инкремент γ(k)")
+        ax.set_xlabel("волновое число k, 1/см")
         ax.set_ylabel("инкремент γ, 10⁸ 1/с")
-        lam = np.linspace(0.6, 2.0, 400) * 2 * np.pi / s.k_main
-        g, _ = growth_rate(2 * np.pi / lam, s.n_p, s.alpha, s.vb)
-        ax.plot(lam * 100, g / 1e8, color=VIOLET, lw=1.5, label="теория (уравнение)")
+        k = np.linspace(0.45, 1.7, 400) * s.k_main
+        g, _ = growth_rate(k, s.n_p, s.alpha, s.vb)
+        ax.plot(k / 100, g / 1e8, color=VIOLET, lw=1.5, label="теория")
         self.pt_g, = ax.plot([], [], "o", color=GREEN, ms=8, label="расчёт частиц")
-        ax.set_xlim(lam[0] * 100, lam[-1] * 100)
-        ax.set_ylim(0, 1.3 * g.max() / 1e8)
-        ax.legend(loc="upper right")
+        ax.axvline(s.wp / s.vb / 100, color=GREY, lw=0.8, ls=":", label="k = ω_p/v_b")
+        ax.set_xlim(k[0] / 100, k[-1] / 100)
+        ax.set_ylim(0, 1.35 * g.max() / 1e8)
+        ax.legend(loc="upper right", fontsize=7.5)
+        top = self.ax_g_top = ax.secondary_xaxis("top", functions=(lambda q: 2 * np.pi / np.maximum(q, 1e-9),
+                                                                     lambda q: 2 * np.pi / np.maximum(q, 1e-9)))
+        top.set_xticks(np.round(2 * np.pi / s.k_main * 100 * np.array([2, 1.5, 1.2, 1, 0.8]), 2))
+        top.set_xlabel("длина волны λ, см", fontsize=8.5)
+        top.tick_params(labelsize=8)
+        # 5. солитоны: высота огибающей |a| вдоль куска (по x) и во времени (вверх)
+        ax = self.ax_S
+        ax.set_title("5. Солитоны: высота волны после остановки")
+        ax.set_xlabel("координата x вдоль пучка, см")
+        ax.set_ylabel("время после остановки, нс")
+        ax.set_facecolor("#232322")
+        self.env = None
+        self.cmap = self.plt.get_cmap("magma")
+        self.rows = np.zeros((240, 512, 4), np.uint8)          # картинка: 240 моментов × 512 мест, цвета
+        self.rows[:] = (35, 35, 34, 255)                       # пока пусто: цвет фона
+        self.im = ax.imshow(self.rows, origin="lower", aspect="auto", cmap="magma", vmin=0, vmax=3,
+                            interpolation="nearest", extent=[0, s.L * 100, 0, 1])
+        self.cb = getattr(self, "cb", None)
+        if self.cb is None:
+            self.cb = self.fig.colorbar(self.im, cax=self.fig.add_axes([0.712, 0.30, 0.008, 0.19]))
+        else:
+            self.cb.update_normal(self.im)
+        self.cb.set_label("высота / A", fontsize=8, labelpad=2)
+        self.cb.ax.tick_params(labelsize=7.5)
+        ax.set_position([0.55, 0.30, 0.155, 0.19])
+        self.wait_S = ax.text(0.5, 0.5, "появится, когда\nрост остановится", transform=ax.transAxes,
+                              ha="center", va="center", color=GREY, fontsize=9)
+        # 6. спектр волн
+        ax = self.ax_sp
+        ax.set_title("6. Спектр волн: энергия по k")
+        ax.set_xlabel("k - k₀ (отличие от главной волны), 1/см")
+        ax.set_ylabel("доля энергии")
+        ax.set_yscale("log")
+        ax.set_ylim(1e-7, 1e6)                                # сверху место для подписей
+        ax.set_yticks([1e-6, 1e-4, 1e-2, 1])
+        self.ln_sp0, = ax.plot([], [], "--", color=GREY, lw=1.0, label="при остановке роста")
+        self.ln_sp, = ax.plot([], [], color=GREEN, lw=1.3, label="сейчас")
+        self.ln_kmi, = ax.plot([], [], ":", color=VIOLET, lw=1.0, label="±K: быстрее всего\nрастёт модуляция")
+        ax.legend(loc="upper center", fontsize=6.8)
+        self.wait_sp = ax.text(0.5, 0.35, "появится, когда\nрост остановится", transform=ax.transAxes,
+                               ha="center", va="center", color=GREY, fontsize=9)
         self.th_anchor = None
         self.update()
         # меняются в каждом кадре: график 2 целиком (у него меняется масштаб), точки, линии, текст
         self.set_moving([self.ax_E, self.ax_E2, self.pts_p, self.pts_b, self.sep, self.ax_ph.get_legend(),
-                         self.ln_A, self.ln_th, self.pt_sat, self.pt_g, self.text, self.stage])
+                         self.ln_A, self.ln_th, self.pt_sat, self.pt_g, self.im, self.ln_sp,
+                         self.text, self.stage])
 
     def toggle(self):
         self.running = not self.running
         self.update()
+        self.redraw()
+
+    def toggle_sep(self):
+        """Кнопка «граница ямы»: показать или спрятать белую линию на графике 1."""
+        self.show_sep = not self.show_sep
+        self.btn[2].label.set_text("граница ямы: " + ("ВКЛ" if self.show_sep else "ВЫКЛ"))
+        self.update()
+        self.dirty = True                                     # надпись на кнопке в фоне: нарисуем всё
         self.redraw()
 
     def tick(self):
@@ -625,6 +783,48 @@ class BeamWindow(Smooth):
             self.update()
             self.redraw()
 
+    def start_envelope(self, j):
+        """Рост остановился (запись j): запускаем уравнение огибающей с амплитудой A = поле в этот момент.
+        Время огибающей T_env = 14/(Q·A²): за него из шума 1 % успевают вырасти солитоны.
+        Обычно это столько же, сколько осталось расчёту частиц (при n_b/n_p = 0,01 так и есть);
+        если нет, огибающая идёт быстрее или медленнее, по своей оси времени (график 5)."""
+        s = self.sim
+        A0, ng = s.hist_A[j], 2048
+        e = Envelope(s.n_p, A0, s.L, ng=64)
+        while ng < 16384 and ng < 20 * e.K_mi * s.L:          # на один горб модуляции хотя бы 20 точек
+            ng *= 2
+        self.env = Envelope(s.n_p, A0, s.L, ng=ng)
+        self.t_sat = s.hist_t[j]
+        self.T_env = 14 / self.env.rate_mi
+        self.im.set_extent([0, s.L * 100, 0, self.T_env * 1e9])
+        self.ax_S.set_ylim(0, self.T_env * 1e9)
+        self.g_sp = max(1, int(self.env.K_mi / self.env.K[1] / 12))   # соседние k складываем по g
+        K = self.spec_bins(np.fft.fftshift(self.env.K)) / self.g_sp / 100
+        self.K_show = K
+        self.ln_sp0.set_data(K, self.spec_bins(np.fft.fftshift(self.env.spec0)))
+        Km = self.env.K_mi / 100
+        self.ln_kmi.set_data([-Km, -Km, np.nan, Km, Km], [1e-7, 1, np.nan, 1e-7, 1])
+        self.ax_sp.set_xlim(-6 * Km, 6 * Km)
+        self.wait_S.set_visible(False)
+        self.wait_sp.set_visible(False)
+        self.dirty = True                                     # фон графиков 5 и 6 изменился
+
+    def update_envelope(self):
+        s, e = self.sim, self.env
+        frac = min((s.t - self.t_sat) / (self.t_end - self.t_sat), 1.0)
+        e.step_to(frac * self.T_env)
+        n = int(frac * (len(self.rows) - 1))                  # строки картинки до момента сейчас
+        m = (np.abs(e.a) / e.A0).reshape(512, -1).max(axis=1)  # 512 мест: самое высокое в каждом
+        self.rows[self.filled:n + 1] = self.cmap(m / 3, bytes=True)   # 0..3·A: от тёмного к светлому
+        self.filled = n + 1
+        self.im.set_data(self.rows)
+        self.ln_sp.set_data(self.K_show, self.spec_bins(np.fft.fftshift(e.spectrum())))
+
+    def spec_bins(self, y):
+        """Складываем по g соседних точек спектра: линия не такая шумная."""
+        n = len(y) // self.g_sp * self.g_sp
+        return y[:n].reshape(-1, self.g_sp).sum(axis=1)
+
     def update(self):
         s = self.sim
         # график 1
@@ -632,7 +832,7 @@ class BeamWindow(Smooth):
         self.pts_p.set_data(s.x[self.show[:half]] * 100, s.v[self.show[:half]] / 1e6)
         self.pts_b.set_data(s.x[self.show[half:]] * 100, s.v[self.show[half:]] / 1e6)
         A = s.amplitude()
-        if A > 0.05 * self.E_scale:                          # белую линию рисуем, когда волна заметна
+        if self.show_sep and A > 0.05 * self.E_scale:        # белую линию рисуем, когда волна заметна
             vu, vd = s.separatrix(self.xs)
             self.sep.set_data(np.r_[self.xs, np.nan, self.xs] * 100, np.r_[vu, np.nan, vd] / 1e6)
         else:
@@ -661,7 +861,13 @@ class BeamWindow(Smooth):
             self.pt_sat.set_data([s.hist_t[j] * 1e9], [s.hist_A[j]])
         # график 4
         if g_m is not None:
-            self.pt_g.set_data([2 * np.pi / s.k_main * 100], [g_m / 1e8])
+            self.pt_g.set_data([s.k_main / 100], [g_m / 1e8])
+        # графики 5 и 6
+        if j is not None and self.env is None:
+            self.filled = 0
+            self.start_envelope(j)
+        if self.env is not None:
+            self.update_envelope()
         # таблица чисел
         lines = [f"плазменная частота f_p          {s.wp / 2 / np.pi / 1e6:6.0f} МГц",
                  f"длина самой быстрой волны λ     {2 * np.pi / s.k_main * 100:6.2f} см",
@@ -673,8 +879,16 @@ class BeamWindow(Smooth):
                                                        if g_m else "  будет после остановки роста")]
         if j is not None:
             As = s.hist_A[j]
-            lines += [f"рост остановился при t          {s.hist_t[j] * 1e9:6.1f} нс,  поле {As / 1e3:.1f} кВ/м",
+            lines += [f"рост остановился при t          {s.hist_t[j] * 1e9:6.1f} нс,  поле A = {As / 1e3:.1f} кВ/м",
                       f"качание в яме ω_B / γ           {s.bounce_frequency(As) / s.gamma_th:6.2f}  (теория: около 1.8)"]
+        if self.env is not None:
+            e = self.env
+            nsol, top, w_c, w_t = e.solitons()
+            lines += [f"солитоны: горбов выше 1,5·A     {nsol:6d},  самый высокий {top / e.A0:.1f}·A",
+                      "  ширина горба: расчёт " + (f"{w_c * 1e3:.2f} мм, теория √(2P/Q)/a {w_t * 1e3:.2f} мм"
+                                                    if nsol else "  будет, когда появятся горбы"),
+                      f"  модуляция растёт: Q·A²        {e.rate_mi / 1e8:6.1f}·10⁸ 1/с,  время огибающей"
+                      f" {e.t * 1e9:.1f} нс"]
         lines += [f"энергия сохраняется: ошибка     {s.energy_error() * 100:6.2f} %",
                   f"расчёт: слоёв {2 * s.N:,}, ячеек {s.ng}, шаг Δt = {s.dt * 1e12:.1f} пс".replace(",", " ", 1),
                   f"время t                         {s.t * 1e9:6.1f} нс   " + ("▶ идёт" if self.running else "‖ пауза")]
@@ -686,11 +900,17 @@ class BeamWindow(Smooth):
         elif j is None:
             st = ("РОСТ. Волна тормозит электроны пучка, они собираются в сгустки (график 2) и "
                   "отдают волне энергию. Волна растёт как e^(γt): на графике 3 это прямая линия.")
-        else:
+        elif self.env is None or self.env.solitons()[0] == 0:
             st = ("РОСТ ОСТАНОВИЛСЯ. Электроны пучка застряли в ямах волны (внутри белой линии на "
                   "графике 1) и качаются там: полкачания отдают энергию волне, полкачания забирают "
-                  "обратно. В сумме волне больше ничего не достаётся.")
-        self.stage.set_text(wrap(st))
+                  "обратно. В сумме волне больше ничего не достаётся. Ровная волна неустойчива: "
+                  "где поле чуть сильнее, оно растёт (график 5).")
+        else:
+            st = ("СОЛИТОНЫ. Ровная волна распалась на отдельные горбы поля (яркие полосы на графике 5). "
+                  "Сильное поле выталкивает плазму, частота волны там ниже, и волна стягивается туда "
+                  "ещё сильнее. Горбы бегут и сталкиваются, спектр волн расширяется (график 6): "
+                  "начинается турбулентность.")
+        self.stage.set_text(wrap(st, 92))
 
     def open_dust(self):
         self.running = False
@@ -898,6 +1118,37 @@ def test_beam_pic():
     assert 1.6 < s.bounce_frequency(s.hist_A[j]) / s.gamma_th < 2.0
 
 
+def test_soliton():
+    """Солитон a = a_max/ch(x/w) с шириной w = √(2P/Q)/a_max не расплывается:
+    через 20 «своих» времён высота та же (до 1 %), форма та же (до 1 %), норма точно та же."""
+    e = Envelope(1e16, 2e4, 0.0855, noise=0)
+    top = 3e4
+    w = np.sqrt(2 * e.P / e.Q) / top
+    shape = top / np.cosh((e.x - e.L / 2) / w)
+    e.a = shape.astype(complex)
+    e.N0 = e.norm()
+    e.step_to(20 / (e.Q * top ** 2))
+    assert abs(np.abs(e.a).max() / top - 1) < 0.01
+    assert np.abs(np.abs(e.a) - shape).max() < 0.01 * top
+    assert abs(e.norm() / e.N0 - 1) < 1e-9
+
+
+def test_modulation_growth():
+    """Модуляционная неустойчивость: малая модуляция с числом K растёт со скоростью из теории
+    Γ = P·K·√(2Q·A²/P - K²) (до 3 %). Быстрее всего при K = A·√(Q/P), там Γ = Q·A²."""
+    e = Envelope(1e16, 2e4, 0.0855, noise=0)
+    m = int(round(e.K_mi / e.K[1]))                      # модуляция с числом K = K_mi на сетке
+    K = e.K[m]
+    e.a = e.A0 * (1 + 1e-6 * np.cos(K * e.x)).astype(complex)
+    G = e.P * K * np.sqrt(2 * e.Q * e.A0 ** 2 / e.P - K ** 2)
+    hump = []
+    for t in (3 / G, 6 / G):
+        e.step_to(t)
+        hump.append(np.abs(np.fft.fft(e.a)[m]))
+    assert abs(np.log(hump[1] / hump[0]) / (3 / G) / G - 1) < 0.03
+    assert abs(G / e.rate_mi - 1) < 0.01
+
+
 def test_dust_threshold():
     """Пыль: с трением порог от 1,5 до 2 В/см, без трения порога нет."""
     assert 150 < dust_threshold(True) < 200
@@ -949,9 +1200,15 @@ def main():
     ap = argparse.ArgumentParser(description="Пучково-плазменная неустойчивость (простая модель)")
     ap.add_argument("--dust", action="store_true", help="окно пылевой плазмы")
     ap.add_argument("--test", action="store_true", help="автоматические проверки")
+    ap.add_argument("--table", action="store_true", help="таблица амплитуд насыщения (около 2 минут)")
     a = ap.parse_args()
     if a.test:
         sys.exit(0 if run_tests() else 1)
+    if a.table:
+        print(" n_b/n_p  v_b, 10⁶ м/с   A, кВ/м: расчёт   захват   квазилинейная теория")
+        for alpha, vb, A, A_trap, A_ql in saturation_table():
+            print(f"{alpha:8g}  {vb / 1e6:8g}       {A / 1e3:10.1f}  {A_trap / 1e3:8.1f}  {A_ql / 1e3:14.1f}")
+        return None
     import matplotlib.pyplot as plt
     w = DustWindow(plt) if a.dust else BeamWindow()
     plt.show()
