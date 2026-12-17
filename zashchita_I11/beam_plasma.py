@@ -2,7 +2,8 @@
 """
 ПУЧКОВО-ПЛАЗМЕННАЯ НЕУСТОЙЧИВОСТЬ (вариант И11)
 
-Запуск:   python3 beam_plasma.py
+Запуск:   python3 beam_plasma.py            (тёмная тема)
+          python3 beam_plasma.py --light    (светлая тема, лучше видно на проекторе)
 Нужны:    numpy, matplotlib, scipy      (установка: pip install numpy matplotlib scipy)
 
 ОКНО 1. Пучок электронов летит через плазму.
@@ -49,8 +50,24 @@ N_P = 1.0e16                    # концентрация электронов 
 ALPHAS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05]     # n_b/n_p (ползунок)
 VBS = [5e6, 1e7, 2e7, 3e7]                           # скорость пучка, м/с (ползунок; все ≪ c)
 
-COL = dict(plasma="#3b7ddd", beam="#e5622a", field="#1f9d73", theory="#7b5cf0",
-           text="#1f2328", text2="#57606a", panel="#f6f7f9", grid="#e1e4e8")
+# Цвета. Тёмная тема — основная; светлая (для проектора): python3 beam_plasma.py --light
+DARK = dict(plasma="#4f9cff", beam="#ff7438", field="#2fd39a", theory="#a78bfa",
+            text="#e6edf3", text2="#9aa6b2", sep="#ffffff", bg="#0d1117", axes="#11161d",
+            panel="#161b22", grid="#232a33", edge="#3b434d", zero="#4b5563",
+            button="#262c36", button_hover="#353d49", slider="#7d8b9c", track="#2d333b",
+            cell="#161b22", cell_head="#262c36", cell_edge="#3b434d", cloud="#05070a")
+LIGHT = dict(plasma="#3b7ddd", beam="#e5622a", field="#1f9d73", theory="#7b5cf0",
+             text="#1f2328", text2="#57606a", sep="#1f2328", bg="white", axes="white",
+             panel="#f6f7f9", grid="#eceef1", edge="#c9ced6", zero="#b0b6bf",
+             button="#e7e9ee", button_hover="#d5d9e0", slider="#9aa7b8", track="#d9dde3",
+             cell="white", cell_head="#eef0f3", cell_edge="#d0d4da", cloud="#111418")
+COL = dict(DARK)
+
+
+def set_theme(dark=True):
+    """Переключить тему окон (вызывать до открытия окон)."""
+    COL.clear()
+    COL.update(DARK if dark else LIGHT)
 
 
 def plasma_frequency(n, m=M_E, q=E_CHARGE):
@@ -525,7 +542,7 @@ STAGES = [
      "растёт как e^(γt) — на графике 3 это прямая линия."),
     ("3. ЗАХВАТ: РОСТ ОСТАНОВИЛСЯ",
      "Волна стала такой сильной, что электроны пучка больше не обгоняют её, а застряли "
-     "в её «ямах» (внутри чёрной линии на графике 1). Рост остановился."),
+     "в её «ямах» (внутри линии «граница ямы» на графике 1). Рост остановился."),
     ("4. ВИХРИ",
      "Запертые электроны крутятся в ямах «вихрями»: полоборота отдают энергию волне, "
      "полоборота забирают. Волна больше не растёт, пучок расплылся по скоростям. "
@@ -558,7 +575,7 @@ class ListSlider:
         self.values, self.fmt = list(values), fmt
         ax = fig.add_axes(rect)
         self.s = Slider(ax, label, 0, len(values) - 1, valinit=self.values.index(init), valstep=1,
-                        color="#9aa7b8")
+                        color=COL["slider"], track_color=COL["track"])
         self.s.label.set_fontsize(10)
         self.s.valtext.set_text(fmt(init))
         self.s.on_changed(lambda i: self.s.valtext.set_text(fmt(self.val)))
@@ -571,10 +588,12 @@ class ListSlider:
 def _style():
     import matplotlib.pyplot as plt
     plt.rcParams.update({"font.size": 9.5, "axes.titlesize": 10.5, "axes.titleweight": "bold",
-                         "axes.edgecolor": "#c9ced6", "axes.labelcolor": COL["text"],
+                         "axes.edgecolor": COL["edge"], "axes.labelcolor": COL["text"],
+                         "axes.titlecolor": COL["text"], "text.color": COL["text"],
                          "xtick.color": COL["text2"], "ytick.color": COL["text2"],
-                         "axes.facecolor": "white", "figure.facecolor": "white",
-                         "axes.grid": True, "grid.color": "#eceef1", "grid.linewidth": 0.8,
+                         "axes.facecolor": COL["axes"], "figure.facecolor": COL["bg"],
+                         "savefig.facecolor": COL["bg"], "legend.edgecolor": COL["edge"],
+                         "axes.grid": True, "grid.color": COL["grid"], "grid.linewidth": 0.8,
                          "toolbar": "None"})
     return plt
 
@@ -658,15 +677,15 @@ class BeamWindow:
         self.ax_sp.set_yscale("log")
         # подписи цветов над фазовым портретом
         for x, txt, c in ((0.06, "● электроны плазмы", COL["plasma"]), (0.19, "● электроны пучка", COL["beam"]),
-                          (0.31, "— граница ямы волны", COL["text"])):
+                          (0.31, "— граница ямы волны", COL["sep"])):
             fig.text(x, 0.905, txt, color=c, fontsize=10, weight="bold")
         # художники
         self.im = self.ax_ph.imshow(np.zeros((2, 2, 3), np.uint8), origin="lower", aspect="auto",
                                     interpolation="bilinear")
-        self.ln_sep, = self.ax_ph.plot([], [], color=COL["text"], lw=1.3)
+        self.ln_sep, = self.ax_ph.plot([], [], color=COL["sep"], lw=1.3)
         self.ln_vb = self.ax_ph.axhline(1, color=COL["beam"], ls="--", lw=0.8, alpha=0.7)
         self.ln_E, = self.ax_E.plot([], [], color=COL["field"], lw=1.8)
-        self.ax_E.axhline(0, color="#b0b6bf", lw=0.8)
+        self.ax_E.axhline(0, color=COL["zero"], lw=0.8)
         self.ln_gr, = self.ax_gr.plot([], [], color=COL["field"], lw=3.2, label="расчёт частиц")
         self.ln_gr_th, = self.ax_gr.plot([], [], "--", color=COL["theory"], lw=1.3, label="теория: рост как e^(γt)")
         self.ln_sat_th = self.ax_gr.axhline(1, color=COL["text2"], ls=":", lw=1.2,
@@ -703,7 +722,7 @@ class BeamWindow:
                                 ([0.35, 0.266, 0.06, 0.032], "Заново", self.reset),
                                 ([0.27, 0.228, 0.14, 0.032], "Таблица насыщения", self.table),
                                 ([0.42, 0.228, 0.15, 0.032], "Как на МКС (пылевая плазма) →", self.open_dust)):
-            b = Button(fig.add_axes(rect), label, color="#e7e9ee", hovercolor="#d5d9e0")
+            b = Button(fig.add_axes(rect), label, color=COL["button"], hovercolor=COL["button_hover"])
             b.label.set_fontsize(9.5)
             b.on_clicked(lambda _e, f=fn: f())
             self.buttons.append(b)
@@ -893,9 +912,10 @@ class TableWindow:
         tb.set_fontsize(10)
         tb.scale(1, 2.3)
         for (i, j), c in tb.get_celld().items():
-            c.set_edgecolor("#d0d4da")
+            c.set_edgecolor(COL["cell_edge"])
+            c.set_facecolor(COL["cell"])
             if i == 0:
-                c.set_facecolor("#eef0f3")
+                c.set_facecolor(COL["cell_head"])
                 c.set_text_props(weight="bold")
         ax.text(0.0, 0.40, _wrap(
             "Теория захвата [2]: рост останавливается, когда электрон пучка в яме волны успевает "
@@ -953,7 +973,7 @@ class DustWindow:
         self.ax_st.set_title("2. Как видит камера: плотность пыли вдоль облака во времени", loc="left")
         self.ax_gr.set_title("3. Как растёт волна плотности", loc="left")
         self.ax_gk.set_title("4. Инкремент γ(k)", loc="left")
-        self.ax_cl.set_facecolor("#111418")
+        self.ax_cl.set_facecolor(COL["cloud"])
         self.ax_cl.grid(False)
         self.ax_cl.set_yticks([])
         self.ax_cl.set_xlabel("x — координата вдоль трубки, мм  (ионы летят слева направо →)")
@@ -976,7 +996,7 @@ class DustWindow:
         self.ln_gk, = self.ax_gk.plot([], [], color=COL["theory"], lw=2, label="теория (с газом)")
         self.pt_gk, = self.ax_gk.plot([], [], "o", color=COL["field"], ms=7, label="расчёт частиц")
         self.ln_iss = self.ax_gk.axvline(ISS["k"] / 1e3, color=COL["beam"], lw=2, label="МКС: k = 3.9 рад/мм")
-        self.ax_gk.axhline(0, color="#b0b6bf", lw=0.8)
+        self.ax_gk.axhline(0, color=COL["zero"], lw=0.8)
         self.ax_gk.legend(loc="upper right", fontsize=8.3)
         box = fig.add_axes([0.012, 0.012, 0.976, 0.20], facecolor=COL["panel"])
         box.set_xticks([]), box.set_yticks([]), box.grid(False)
@@ -991,7 +1011,7 @@ class DustWindow:
         self.buttons = []
         for rect, label, fn in (([0.865, 0.226, 0.065, 0.032], "Пуск / пауза", self.toggle),
                                 ([0.935, 0.226, 0.05, 0.032], "Заново", self.reset)):
-            b = Button(fig.add_axes(rect), label, color="#e7e9ee", hovercolor="#d5d9e0")
+            b = Button(fig.add_axes(rect), label, color=COL["button"], hovercolor=COL["button_hover"])
             b.on_clicked(lambda _e, f=fn: f())
             self.buttons.append(b)
         self.E_thr = dust_threshold()
@@ -1107,6 +1127,7 @@ def main():
         for r in saturation_table():
             print(r)
         return
+    set_theme(dark="--light" not in sys.argv)
     plt = _style()
     win = BeamWindow()      # noqa: F841  (окно должно жить, пока открыто)
     plt.show()
