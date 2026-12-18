@@ -1082,12 +1082,14 @@ class TableWindow:
 
 
 class DustWindow:
-    """Окно 2: поток ионов сквозь облако пыли, как в опыте PK-4 на МКС."""
+    """Окно 2: поток ионов сквозь облако пыли, как в опыте PK-4 на МКС. Расположено как рис. 3(d,e)
+    в статье [8]: слева облако сбоку (x вверх), справа «камера» — плотность пыли вдоль x во времени."""
 
     # кусок облака: 24 длины волны ≈ 23.5 мм (поле зрения камеры на МКС — около 45 мм [8])
     SIM = dict(N=98304, ng=1536, n_waves=24)
-    CLOUD_PTS = 14000          # сколько слоёв рисовать точками на графике 1
-    T_PAGE = 1.6               # «камера»: одна страница — 1.6 с, потом начинается следующая
+    CLOUD_PTS = 9000           # сколько слоёв рисовать точками на графике 1
+    T_PAGE = 4.0               # «камера» показывает 4 с, потом сдвигается на 2 с
+    NT = 1600                  # столбиков «камеры» на страницу: снимок каждые 2.5 мс
 
     def __init__(self, E=240.0):
         from matplotlib.widgets import Button
@@ -1104,54 +1106,48 @@ class DustWindow:
                  "пылинки 3.38 мкм с зарядом −2200e.\nЧто чему соответствует:  пучок электронов → поток ионов неона Ne⁺ (заряд +e);  "
                  "электроны плазмы → пылинки;  волна поля → волна плотности пыли.  Новое: газ тормозит пыль.",
                  fontsize=9.3, color=COL["text2"], va="top")
-        self.ax_cl = fig.add_axes([0.05, 0.665, 0.53, 0.225])
-        self.ax_st = fig.add_axes([0.05, 0.285, 0.53, 0.27])
-        self.ax_gr = fig.add_axes([0.66, 0.35, 0.325, 0.54])
-        self.ax_cl.set_title("1. Облако пыли сбоку, как на фото (каждая точка — слой пылинок)", loc="left")
-        self.ax_st.set_title("2. Как видит камера: плотность пыли вдоль облака во времени", loc="left")
-        self.ax_gr.set_title("3. Как растёт волна плотности", loc="left")
+        # расположение — как рис. 3(d,e) в статье: облако и «камера» с общей осью x (вверх)
+        self.ax_cl = fig.add_axes([0.045, 0.29, 0.075, 0.58])
+        self.ax_st = fig.add_axes([0.15, 0.29, 0.775, 0.58], sharey=self.ax_cl)
+        fig.text(0.045, 0.882, "1. Облако сбоку", fontsize=10.5, weight="bold")
+        fig.text(0.15, 0.882, "2. Как видит камера: плотность пыли вдоль облака во времени (как рис. 3e в статье)",
+                 fontsize=10.5, weight="bold")
         self.ax_cl.set_facecolor(COL["cloud"])
         self.ax_cl.grid(False)
-        self.ax_cl.set_yticks([])
-        self.ax_cl.set_xlabel("x — координата вдоль трубки, мм  (ионы летят слева направо →)")
+        self.ax_cl.set_xticks([])
+        self.ax_cl.set_xlabel("поперёк трубки")
+        self.ax_cl.set_ylabel("x — координата вдоль трубки, мм   (ионы летят вверх ↑)")
         self.ax_st.set_xlabel("время t, с")
-        self.ax_st.set_ylabel("x, мм")
+        self.ax_st.tick_params(labelleft=False)
         self.ax_st.grid(False)
-        self.ax_gr.set_xlabel("время t, с")
-        self.ax_gr.set_ylabel("δn/n — размах волны плотности")
-        self.ax_gr.set_yscale("log")
-        self.sc = self.ax_cl.scatter([], [], s=2.0, c="#e9f3ff", linewidths=0)
+        self.sc = self.ax_cl.scatter([], [], s=1.6, c="#e9f3ff", linewidths=0)
         self.im_st = self.ax_st.imshow(np.zeros((2, 2)), origin="lower", aspect="auto", cmap=matplotlib_cmap("jet", COL["axes"]),
                                        vmin=1.15, vmax=2.4, interpolation="bilinear")   # как в статье: фон синий, гребни яркие
-        self.ax_st.text(0.01, 0.97, "каждый столбик — снимок облака в момент t;\nнаклонная полоса — гребень пыли бежит вдоль x",
+        self.ax_st.text(0.005, 0.985, "каждый столбик — снимок облака в момент t;  наклонная полоса — гребень пыли бежит вверх по трубке",
                         transform=self.ax_st.transAxes, va="top", fontsize=8.8, color=COL["text"],
                         bbox=dict(boxstyle="round,pad=0.3", fc=COL["panel"], ec=COL["edge"], alpha=0.85))
-        cb = fig.colorbar(self.im_st, ax=self.ax_st, pad=0.01, fraction=0.04)
-        cb.set_label("n/n₀")
-        self.ln_gr, = self.ax_gr.plot([], [], color=COL["field"], lw=2, label="расчёт частиц")
-        self.ln_gr_th, = self.ax_gr.plot([], [], "--", color=COL["theory"], lw=1.4, label="теория: e^(γt)")
-        self.ax_gr.legend(loc="lower right", fontsize=8.3)
-        box = fig.add_axes([0.012, 0.012, 0.976, 0.20], facecolor=COL["panel"])
+        cb = fig.colorbar(self.im_st, cax=fig.add_axes([0.935, 0.29, 0.011, 0.58]))
+        cb.set_label("n/n₀ — плотность пыли (во сколько раз гуще среднего)")
+        box = fig.add_axes([0.012, 0.012, 0.976, 0.17], facecolor=COL["panel"])
         box.set_xticks([]), box.set_yticks([]), box.grid(False)
         for sp in box.spines.values():
             sp.set_visible(False)
-        self.t_head = fig.text(0.022, 0.195, "", fontsize=11.5, weight="bold", va="top")
-        self.t_body = fig.text(0.022, 0.165, "", fontsize=9.6, va="top", linespacing=1.4)
-        self.t_num = fig.text(0.55, 0.2, "", fontsize=9.3, family="DejaVu Sans Mono", va="top", linespacing=1.45)
-        self.s_E = ListSlider(fig, [0.71, 0.232, 0.10, 0.022], "поле разряда E", FIELDS, E,
+        self.t_head = fig.text(0.022, 0.168, "", fontsize=11.5, weight="bold", va="top")
+        self.t_body = fig.text(0.022, 0.138, "", fontsize=9.6, va="top", linespacing=1.4)
+        self.t_num = fig.text(0.60, 0.17, "", fontsize=9.3, family="DejaVu Sans Mono", va="top", linespacing=1.45)
+        self.s_E = ListSlider(fig, [0.15, 0.198, 0.12, 0.022], "поле разряда E", FIELDS, E,
                               lambda v: f"{v / 100:g} В/см")
         self.s_E.s.on_changed(lambda _: self.reset())
         self.buttons = []
-        for rect, label, fn in (([0.865, 0.226, 0.065, 0.032], "Пуск / пауза", self.toggle),
-                                ([0.935, 0.226, 0.05, 0.032], "Заново", self.reset)):
+        for rect, label, fn in (([0.34, 0.192, 0.075, 0.032], "Пуск / пауза", self.toggle),
+                                ([0.42, 0.192, 0.06, 0.032], "Заново", self.reset)):
             b = Button(fig.add_axes(rect), label, color=COL["button"], hovercolor=COL["button_hover"])
             b.on_clicked(lambda _e, f=fn: f())
             self.buttons.append(b)
         self.E_thr = dust_threshold()
         self.rnd = np.random.default_rng(3).random(self.CLOUD_PTS)
-        self.blit = _Blitter(fig, [self.sc, self.im_st, self.ln_gr, self.ln_gr_th,
-                                   self.t_head, self.t_body, self.t_num],
-                             regions=[self.ax_cl, self.ax_st, self.ax_gr, box])
+        self.blit = _Blitter(fig, [self.sc, self.im_st, self.t_head, self.t_body, self.t_num],
+                             regions=[self.ax_cl, self.ax_st, box])
         self.running = False
         self.reset()
         self.timer = fig.canvas.new_timer(interval=40)
@@ -1169,10 +1165,8 @@ class DustWindow:
         self.sim = s = DustSim(E=self.s_E.val, **self.SIM)
         self.running = False
         X = s.L * 1e3
-        self.ax_cl.set_xlim(0, X)
-        self.ax_cl.set_ylim(0, 1)
-        self.T_view = 1.6                         # ось времени графика 3
-        self.NT = 640                             # столбиков на странице «камеры» (снимок каждые 2.5 мс)
+        self.ax_cl.set_xlim(0, 1)
+        self.ax_cl.set_ylim(0, X)
         # камера видит гребень шириной ~0.2 мм: сглаживаем плотность гауссом σ = 0.1 мм
         kk = 2 * np.pi * np.fft.rfftfreq(s.ng, s.dx)
         self.cam_filt = np.exp(-0.5 * (kk * 1e-4) ** 2)
@@ -1181,10 +1175,6 @@ class DustWindow:
         self._col = 0
         self.im_st.set_extent([0, self.T_PAGE, 0, X])
         self.ax_st.set_xlim(0, self.T_PAGE)
-        self.ax_gr.set_xlim(0, self.T_view)
-        self.ax_gr.set_ylim(3e-4 if s.gamma0 > 0 else 1e-6, 3)
-        self.th_anchor = None
-        self.ln_gr_th.set_data([], [])
         self.update()
         self.blit.full()
 
@@ -1202,10 +1192,6 @@ class DustWindow:
                 self.scroll_camera()
                 longer = True
             self.record_camera()
-        if s.t >= self.T_view:                   # ось графика 3 кончилась — растягиваем в 1.5 раза
-            self.T_view *= 1.5
-            self.ax_gr.set_xlim(0, self.T_view)
-            longer = True
         self.update()
         if longer:
             self.blit.full()
@@ -1213,7 +1199,7 @@ class DustWindow:
             self.blit.frame()
 
     def scroll_camera(self):
-        """«Камера» заполнилась — сдвигаем на полстраницы: последние 0.8 с остаются, справа пусто
+        """«Камера» заполнилась — сдвигаем на полстраницы: последние 2 с остаются, справа пусто
         (картинку не сжимаем, чтобы наклон полос оставался скоростью гребней)."""
         h = self.NT // 2
         self.page_t0 += self.T_PAGE / 2
@@ -1236,26 +1222,12 @@ class DustWindow:
         s = self.sim
         n = self.CLOUD_PTS
         idx = np.linspace(0, s.N - 1, n).astype(int)
-        self.sc.set_offsets(np.c_[s.x[idx] * 1e3, 0.05 + 0.9 * self.rnd[:n]])
+        self.sc.set_offsets(np.c_[0.04 + 0.92 * self.rnd[:n], s.x[idx] * 1e3])
         self.im_st.set_data(self.st)
-        t = np.array(s.hist_t)
-        a = np.array([h[s.m0] for h in s.hist_a])
-        if len(t) > 4000:
-            j = len(t) // 4000 + 1
-            t, a = t[::j], a[::j]
-        self.ln_gr.set_data(t, a)
-        if s.stage >= 1 and self.th_anchor is None:
-            self.th_anchor = (s.t, s.amplitude())
-        if self.th_anchor is not None:                      # ниже порога γ < 0: теория — спад
-            t0, a0 = self.th_anchor
-            tt = np.linspace(0, self.T_view, 60)
-            yy = a0 * np.exp(s.gamma0 * (tt - t0))
-            ok = (yy < 1.5) & (yy > 1e-6)
-            self.ln_gr_th.set_data(tt[ok], yy[ok])
         d = s.d
         stage = DUST_STAGES[s.stage] if s.gamma0 > 0 else DUST_BELOW
         self.t_head.set_text(stage[0])
-        self.t_body.set_text(_wrap(stage[1], 88))
+        self.t_body.set_text(_wrap(stage[1], 92))
         lam = 2 * np.pi / s.k_modes[s.m0] * 1e3
         L = ["                     расчёт         МКС (статья 2018)",
              f"длина волны          {lam:5.2f} мм       {2 * np.pi / ISS['k'] * 1e3:.2f} мм",
@@ -1269,20 +1241,21 @@ class DustWindow:
 
 
 DUST_STAGES = [
-    ("1. НАЧАЛО", "Облако пыли почти однородное (неровность меньше 1 %). Поле разряда гонит положительные ионы неона сквозь "
-                  "облако со скоростью около 260 м/с — это наш «пучок». Пыль в среднем стоит."),
-    ("2. РОСТ", "Ионы обгоняют волну плотности пыли и отдают ей энергию, как электроны пучка в окне 1. "
-                "Газ тормозит пыль и отнимает энергию. Поле разряда выше порога, поэтому волна растёт "
-                "как e^(γt): на графике 3 — прямая."),
-    ("3. ГРЕБНИ", "Пыль собралась в плотные гребни, между ними облако почти пустое — как полосы на фото "
-                  "с МКС. Гребни бегут вдоль потока ионов: на графике 2 это наклонные полосы."),
-    ("4. РОСТ ОСТАНОВИЛСЯ", "Волна больше не растёт: энергия, которую приносят ионы, уходит в трение пыли о газ. "
-                            "Гребни бегут дальше; сравни их скорость с измеренной на МКС (таблица справа)."),
+    ("1. НАЧАЛО", "Облако пыли почти однородное (неровность меньше 1 %). Поле разряда гонит положительные ионы неона "
+                  "сквозь облако со скоростью около 260 м/с — это наш «пучок». Пыль в среднем стоит."),
+    ("2. РОСТ", "Ионы обгоняют волну плотности пыли и отдают ей энергию, как электроны пучка в окне 1. Газ тормозит "
+                "пыль и отнимает энергию. Поле разряда выше порога, поэтому неровности облака растут: на «камере» "
+                "проступают наклонные полосы."),
+    ("3. ГРЕБНИ", "Пыль собралась в плотные гребни, между ними облако почти пустое — как полосы на фото. Гребни бегут "
+                  "вдоль потока ионов (вверх по трубке): на «камере» это яркие наклонные полосы."),
+    ("4. РОСТ ОСТАНОВИЛСЯ", "Волна больше не растёт: энергия, которую приносят ионы, уходит в трение пыли о газ. Гребни "
+                            "бегут дальше и иногда сливаются — как на рис. 3(e) в статье. Сравни скорость гребней с МКС."),
 ]
 DUST_BELOW = ("ПОЛЕ НИЖЕ ПОРОГА (порог 1.68 В/см)",
               "Ионы текут слишком медленно: трение пыли о газ отнимает больше энергии, чем приносят ионы. "
-              "Волна не растёт, а затухает (график 3 идёт вниз, γ < 0), облако остаётся ровным. "
+              "Волна не растёт, а затухает: облако остаётся ровным, на «камере» полос нет. "
               "Поставь поле 2.4 В/см — волны появятся.")
+
 
 
 def main():
