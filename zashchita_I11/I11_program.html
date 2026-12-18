@@ -360,7 +360,7 @@ function bDraw() {
 function showLabels() { $("vA").textContent = String(ALPHAS[+$("sA").value]).replace(".", ","); $("vV").textContent = VBS[+$("sV").value] / 1e6 + "·10⁶ м/с"; $("vS").textContent = "×" + SPEEDS[+$("sS").value]; }
 $("sA").oninput = () => { showLabels(); bReset(); }; $("sV").oninput = () => { showLabels(); bReset(); }; $("sS").oninput = showLabels;
 $("bPlay").onclick = () => { B.run = !B.run; }; $("bReset").onclick = bReset;
-$("bIons").onclick = () => { B.ions = !B.ions; $("bIons").textContent = "Ионы подвижны: " + (B.ions ? "да" : "нет"); $("bIons").classList.toggle("on", B.ions); $("sS").value = B.ions ? 4 : 2; showLabels(); bReset(); };
+$("bIons").onclick = () => { B.ions = !B.ions; $("bIons").textContent = "Ионы подвижны: " + (B.ions ? "да" : "нет"); $("bIons").classList.toggle("on", B.ions); bReset(); };   // скорость не меняем: её задаёт ползунок
 $("bDust").onclick = () => { B.run = false; openTab("pDust"); };
 
 // ================================================================ окно 2: пылевая плазма (как DustSim в программе)
