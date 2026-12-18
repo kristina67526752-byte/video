@@ -477,12 +477,7 @@ class DustSim:
         self.record()
         self.t_seed = 4.0 / max(d["nu_d"], 0.3 * d["w_pd"])        # время, пока «устаканится» затравка
         self.stage, self.gamma_meas, self.sat, self.meas_modes = 0, None, None, None
-        self.meas = {}              # номер волны → измеренный γ
-        # меряем волны, которые растут не медленнее 0.75·γ главной (у медленных рост за это время
-        # мал и наклон неточный); близко к порогу — только главную
-        self.meas_cand = ([m for m in range(self.M) if self.gamma_modes[m] >= 0.75 * self.gamma0]
-                          if self.gamma0 > 3.0 else [self.m0])
-        self._j0, self._tot_max = None, None
+        self._tot_max = None
         self.crest_v, self._prof, self._vc = None, None, []
 
     def solve(self):
@@ -515,23 +510,17 @@ class DustSim:
         self.hist_t.append(self.t)
         self.hist_a.append(2 * np.abs(self.dn[1:self.M + 1]) / self.ng)
 
-    def density(self):
-        """n_d/n_d0 вдоль x (сглаженная)."""
-        return 1 + np.fft.irfft(self.dn * self.smooth, self.ng)
+    def density(self, filt=None):
+        """n_d/n_d0 вдоль x (сглаженная); filt — свой фильтр сглаживания (для «камеры»)."""
+        return 1 + np.fft.irfft(self.dn * (self.smooth if filt is None else filt), self.ng)
 
     def amplitude(self):
         return self.hist_a[-1][self.m0]
 
     def update(self):
         """Стадии: 0 начало, 1 рост, 2 гребни, 3 рост остановился."""
-        A = self.amplitude()
         if self.stage == 0 and self.t > self.t_seed:
             self.stage = 1
-        if self.stage >= 1 and len(self.meas) < len(self.meas_cand):
-            # каждая волна — когда выросла в 12 раз; все оставшиеся — когда главная дошла до
-            # δn/n = 0.03 (рост ещё ровный), а ниже порога (волна не растёт) — через 0.6 с
-            t_end = self.t_seed + 0.6 if self.gamma0 <= 0 else 4.0
-            self.measure_growth(force=(self.gamma0 > 0 and A > 0.03) or self.t > t_end)
         # стадии 2–3 — по общей неровности облака (все волны вместе): δn/n_rms = √(Σ a²/2)
         tot = float(np.sqrt(0.5 * np.sum(self.hist_a[-1] ** 2)))
         if self.stage >= 1 and (self._tot_max is None or tot > self._tot_max[1]):
@@ -543,23 +532,6 @@ class DustSim:
             self.stage = 3
         if self.stage >= 1:
             self.crest_speed()
-
-    def measure_growth(self, force=False):
-        """γ из расчёта: наклон прямой ln(δn/n) от t, начиная с конца затравки. Каждую волну
-        меряем, когда она выросла в e^2.5 ≈ 12 раз (как в окне 1); force — все оставшиеся."""
-        if self._j0 is None:
-            self._j0 = int(np.searchsorted(self.hist_t, self.t_seed))
-        j0, now = self._j0, self.hist_a[-1]
-        todo = [m for m in self.meas_cand if m not in self.meas
-                and (force or now[m] >= GROW * self.hist_a[j0][m])]
-        if not todo:
-            return
-        t = np.array(self.hist_t[j0:])
-        a = np.array(self.hist_a[j0:])
-        for m in todo:
-            self.meas[m] = np.polyfit(t, np.log(a[:, m]), 1)[0]
-        self.meas_modes = np.array([(self.k_modes[m], self.meas[m]) for m in sorted(self.meas)])
-        self.gamma_meas = self.meas.get(self.m0, self.gamma_meas)
 
     def crest_speed(self):
         """Скорость гребней относительно облака: на сколько сдвинулся профиль плотности
@@ -1145,12 +1117,10 @@ class DustWindow:
                  fontsize=9.3, color=COL["text2"], va="top")
         self.ax_cl = fig.add_axes([0.05, 0.665, 0.53, 0.225])
         self.ax_st = fig.add_axes([0.05, 0.285, 0.53, 0.27])
-        self.ax_gr = fig.add_axes([0.66, 0.66, 0.325, 0.23])
-        self.ax_gk = fig.add_axes([0.66, 0.35, 0.325, 0.22])
+        self.ax_gr = fig.add_axes([0.66, 0.35, 0.325, 0.54])
         self.ax_cl.set_title("1. Облако пыли сбоку, как на фото (каждая точка — слой пылинок)", loc="left")
         self.ax_st.set_title("2. Как видит камера: плотность пыли вдоль облака во времени", loc="left")
         self.ax_gr.set_title("3. Как растёт волна плотности", loc="left")
-        self.ax_gk.set_title("4. Инкремент γ(k)", loc="left")
         self.ax_cl.set_facecolor(COL["cloud"])
         self.ax_cl.grid(False)
         self.ax_cl.set_yticks([])
@@ -1161,11 +1131,9 @@ class DustWindow:
         self.ax_gr.set_xlabel("время t, с")
         self.ax_gr.set_ylabel("δn/n — размах волны плотности")
         self.ax_gr.set_yscale("log")
-        self.ax_gk.set_xlabel("волновое число k = 2π/λ, рад/мм")
-        self.ax_gk.set_ylabel("γ, 1/с")
         self.sc = self.ax_cl.scatter([], [], s=2.0, c="#e9f3ff", linewidths=0)
         self.im_st = self.ax_st.imshow(np.zeros((2, 2)), origin="lower", aspect="auto", cmap=matplotlib_cmap("jet", COL["axes"]),
-                                       vmin=0.7, vmax=3.0, interpolation="nearest")   # как в статье: фон синий, гребни яркие
+                                       vmin=1.15, vmax=2.4, interpolation="bilinear")   # как в статье: фон синий, гребни яркие
         self.ax_st.text(0.01, 0.97, "каждый столбик — снимок облака в момент t;\nнаклонная полоса — гребень пыли бежит вдоль x",
                         transform=self.ax_st.transAxes, va="top", fontsize=8.8, color=COL["text"],
                         bbox=dict(boxstyle="round,pad=0.3", fc=COL["panel"], ec=COL["edge"], alpha=0.85))
@@ -1174,14 +1142,6 @@ class DustWindow:
         self.ln_gr, = self.ax_gr.plot([], [], color=COL["field"], lw=2, label="расчёт частиц")
         self.ln_gr_th, = self.ax_gr.plot([], [], "--", color=COL["theory"], lw=1.4, label="теория: e^(γt)")
         self.ax_gr.legend(loc="lower right", fontsize=8.3)
-        self.ln_gk, = self.ax_gk.plot([], [], color=COL["theory"], lw=2, label="теория (с газом)")
-        self.pt_gk, = self.ax_gk.plot([], [], "o", color=COL["field"], ms=7, label="расчёт частиц")
-        self.ln_iss = self.ax_gk.axvline(ISS["k"] / 1e3, color=COL["beam"], lw=2,
-                                         label="длина волны на МКС: 1.6 мм (k = 3.9)")
-        self.t_gk = self.ax_gk.text(0.55, 0.04, "", transform=self.ax_gk.transAxes, ha="center",
-                                    fontsize=8.5, color=COL["text2"])
-        self.ax_gk.axhline(0, color=COL["zero"], lw=0.8)
-        self.ax_gk.legend(loc="upper right", fontsize=8.3)
         box = fig.add_axes([0.012, 0.012, 0.976, 0.20], facecolor=COL["panel"])
         box.set_xticks([]), box.set_yticks([]), box.grid(False)
         for sp in box.spines.values():
@@ -1200,9 +1160,9 @@ class DustWindow:
             self.buttons.append(b)
         self.E_thr = dust_threshold()
         self.rnd = np.random.default_rng(3).random(self.CLOUD_PTS)
-        self.blit = _Blitter(fig, [self.sc, self.im_st, self.ln_gr, self.ln_gr_th, self.pt_gk, self.t_gk,
+        self.blit = _Blitter(fig, [self.sc, self.im_st, self.ln_gr, self.ln_gr_th,
                                    self.t_head, self.t_body, self.t_num],
-                             regions=[self.ax_cl, self.ax_st, self.ax_gr, self.ax_gk, box])
+                             regions=[self.ax_cl, self.ax_st, self.ax_gr, box])
         self.running = False
         self.reset()
         self.timer = fig.canvas.new_timer(interval=40)
@@ -1223,7 +1183,10 @@ class DustWindow:
         self.ax_cl.set_xlim(0, X)
         self.ax_cl.set_ylim(0, 1)
         self.T_view = 1.6                         # ось времени графика 3
-        self.NT = 320                             # столбиков на странице «камеры» (снимок каждые 5 мс)
+        self.NT = 640                             # столбиков на странице «камеры» (снимок каждые 2.5 мс)
+        # камера видит гребень шириной ~0.2 мм: сглаживаем плотность гауссом σ = 0.1 мм
+        kk = 2 * np.pi * np.fft.rfftfreq(s.ng, s.dx)
+        self.cam_filt = np.exp(-0.5 * (kk * 1e-4) ** 2)
         self.page_t0 = 0.0                        # с какого момента идёт текущая страница
         self.st = np.full((s.ng // 2, self.NT), np.nan)     # ещё не снятые столбики — пустые
         self._col = 0
@@ -1233,12 +1196,6 @@ class DustWindow:
         self.ax_gr.set_ylim(3e-4 if s.gamma0 > 0 else 1e-6, 3)
         self.th_anchor = None
         self.ln_gr_th.set_data([], [])
-        kk = np.linspace(0.3, 2.6 * s.k0 / 1e3, 400) * 1e3
-        g = dust_omega(kk, s.d).imag
-        self.ln_gk.set_data(kk / 1e3, g)
-        self.ax_gk.set_xlim(0, kk[-1] / 1e3)
-        self.ax_gk.set_ylim(min(g.min(), -5) * 1.1, max(g.max(), 5) * 2.3)     # сверху место для легенды
-        self.pt_gk.set_data([], [])
         self.update()
         self.blit.full()
 
@@ -1249,20 +1206,16 @@ class DustWindow:
         if not self.running:
             return
         s = self.sim
-        s.step(30)
         longer = False
+        for _ in range(6):                       # 6 раз по 5 шагов; после каждых 5 шагов (2.4 мс) —
+            s.step(5)                            # снимок для «камеры», иначе гребни рисуются пунктиром
+            if s.t >= self.page_t0 + self.T_PAGE:
+                self.scroll_camera()
+                longer = True
+            self.record_camera()
         if s.t >= self.T_view:                   # ось графика 3 кончилась — растягиваем в 1.5 раза
             self.T_view *= 1.5
             self.ax_gr.set_xlim(0, self.T_view)
-            longer = True
-        if s.t >= self.page_t0 + self.T_PAGE:    # «камера» заполнилась — сдвигаем на полстраницы:
-            h = self.NT // 2                     # последние 0.8 с остаются, справа пусто
-            self.page_t0 += self.T_PAGE / 2      # (не сжимаем: наклон полос = скорость гребней)
-            self.st[:, :h] = self.st[:, h:]
-            self.st[:, h:] = np.nan
-            self._col = h
-            self.im_st.set_extent([self.page_t0, self.page_t0 + self.T_PAGE, 0, s.L * 1e3])
-            self.ax_st.set_xlim(self.page_t0, self.page_t0 + self.T_PAGE)
             longer = True
         self.update()
         if longer:
@@ -1270,15 +1223,31 @@ class DustWindow:
         else:
             self.blit.frame()
 
+    def scroll_camera(self):
+        """«Камера» заполнилась — сдвигаем на полстраницы: последние 0.8 с остаются, справа пусто
+        (картинку не сжимаем, чтобы наклон полос оставался скоростью гребней)."""
+        h = self.NT // 2
+        self.page_t0 += self.T_PAGE / 2
+        self.st[:, :h] = self.st[:, h:]
+        self.st[:, h:] = np.nan
+        self._col = h
+        self.im_st.set_extent([self.page_t0, self.page_t0 + self.T_PAGE, 0, self.sim.L * 1e3])
+        self.ax_st.set_xlim(self.page_t0, self.page_t0 + self.T_PAGE)
+
+    def record_camera(self):
+        """Снимок облака: плотность вдоль x → новый столбик «камеры»."""
+        s = self.sim
+        col = min(int((s.t - self.page_t0) / self.T_PAGE * self.NT), self.NT - 1)
+        if col >= self._col:
+            prof = s.density(self.cam_filt)
+            self.st[:, self._col:col + 1] = prof.reshape(-1, 2).mean(axis=1)[:, None]
+            self._col = col + 1
+
     def update(self):
         s = self.sim
         n = self.CLOUD_PTS
         idx = np.linspace(0, s.N - 1, n).astype(int)
         self.sc.set_offsets(np.c_[s.x[idx] * 1e3, 0.05 + 0.9 * self.rnd[:n]])
-        col = min(int((s.t - self.page_t0) / self.T_PAGE * self.NT), self.NT - 1)
-        prof = s.density()
-        self.st[:, self._col:col + 1] = prof.reshape(-1, 2).mean(axis=1)[:, None]
-        self._col = col + 1
         self.im_st.set_data(self.st)
         t = np.array(s.hist_t)
         a = np.array([h[s.m0] for h in s.hist_a])
@@ -1294,13 +1263,6 @@ class DustWindow:
             yy = a0 * np.exp(s.gamma0 * (tt - t0))
             ok = (yy < 1.5) & (yy > 1e-6)
             self.ln_gr_th.set_data(tt[ok], yy[ok])
-        if s.meas_modes is not None:
-            self.pt_gk.set_data(s.meas_modes[:, 0] / 1e3, s.meas_modes[:, 1])
-        else:
-            self.pt_gk.set_data([], [])
-        self.t_gk.set_text("" if len(s.meas) == len(s.meas_cand)
-                           else ("точка появляется, когда волна выросла в 12 раз" if s.gamma0 > 0
-                                 else "волна не растёт: γ измерим через 0.6 с"))
         d = s.d
         stage = DUST_STAGES[s.stage] if s.gamma0 > 0 else DUST_BELOW
         self.t_head.set_text(stage[0])
@@ -1313,7 +1275,6 @@ class DustWindow:
              f"трение пыли о газ    {d['nu_d']:5.0f} 1/с      {ISS['nu']:.0f} 1/с",
              f"порог по полю        {self.E_thr / 100:5.2f} В/см     {ISS['E_cr'] / 100:.2f} В/см (оценка)",
              f"скорость ионов       {d['u_i']:5.0f} м/с",
-             f"γ теория / расчёт    {s.gamma0:5.1f} / " + (f"{s.gamma_meas:.1f} 1/с" if s.gamma_meas else "…"),
              f"время t              {s.t:5.2f} с"]
         self.t_num.set_text("\n".join(L))
 
