@@ -431,7 +431,7 @@ class DustSim:
         self.hist_t, self.hist_a = [], []
         self.record()
         self.t_seed = 4.0 / max(d["nu_d"], 0.3 * d["w_pd"])        # время, пока «устаканится» затравка
-        self.stage, self.gamma_meas, self.sat = 0, None, None
+        self.stage, self.gamma_meas, self.sat, self.meas_modes = 0, None, None, None
         self.crest_v, self._prof, self._vc = None, None, []
 
     def solve(self):
@@ -476,14 +476,14 @@ class DustSim:
         A = self.amplitude()
         if self.stage == 0 and self.t > self.t_seed:
             self.stage = 1
-        if self.stage == 1:
-            t = np.array(self.hist_t)
-            a = np.array(self.hist_a)[:, self.m0]
-            sel = (t > self.t_seed) & (a < 0.03)
-            if sel.sum() > 20:
-                self.gamma_meas = np.polyfit(t[sel], np.log(a[sel]), 1)[0]
-            if A > 0.3:
-                self.stage = 2
+        if self.stage >= 1 and self.meas_modes is None:
+            # γ меряем один раз: когда главная волна выросла до δn/n = 0.03 (рост ещё ровный),
+            # а если волна не растёт (поле ниже порога) — через 0.6 с после затравки
+            t_end = self.t_seed + 0.6 if self.gamma0 <= 0 else 1.5
+            if (self.gamma0 > 0 and A > 0.03) or self.t > t_end:
+                self.measure_growth()
+        if self.stage == 1 and A > 0.3:
+            self.stage = 2
         if self.stage == 2 and self.sat is None:
             a = np.array(self.hist_a)[:, self.m0]
             j = int(np.argmax(a))
@@ -492,6 +492,24 @@ class DustSim:
                 self.stage = 3
         if self.stage >= 1:
             self.crest_speed()
+
+    def measure_growth(self):
+        """γ из расчёта: наклон прямой ln(δn/n) от t — для каждой волны, которая растёт не медленнее
+        0.75·γ главной (у медленных волн рост за это время мал и наклон неточный)."""
+        t = np.array(self.hist_t)
+        a = np.array(self.hist_a)
+        sel = t > self.t_seed
+        if self.gamma0 > 3.0:
+            modes = [m for m in range(self.M) if self.gamma_modes[m] >= 0.75 * self.gamma0]
+        else:
+            modes = [self.m0]
+        out = []
+        for m in modes:
+            g = np.polyfit(t[sel], np.log(a[sel, m]), 1)[0]
+            out.append((self.k_modes[m], g))
+            if m == self.m0:
+                self.gamma_meas = g
+        self.meas_modes = np.array(out)
 
     def crest_speed(self):
         """Скорость гребней относительно облака: на сколько сдвинулся профиль плотности
@@ -962,7 +980,7 @@ class DustWindow:
                  fontsize=14, weight="bold")
         fig.text(0.012, 0.955,
                  "Опыт «Плазменный кристалл-4» на МКС (статья Jaiswal, …, Фортов, 2018): неон 40 Па, поле 2.4 В/см, "
-                 "пылинки 3.38 мкм с зарядом −2200e.\nЧто чему соответствует:  пучок электронов → поток ионов неона;  "
+                 "пылинки 3.38 мкм с зарядом −2200e.\nЧто чему соответствует:  пучок электронов → поток ионов неона Ne⁺ (заряд +e);  "
                  "электроны плазмы → пылинки;  волна поля → волна плотности пыли.  Новое: газ тормозит пыль.",
                  fontsize=9.3, color=COL["text2"], va="top")
         self.ax_cl = fig.add_axes([0.05, 0.665, 0.53, 0.225])
@@ -998,7 +1016,10 @@ class DustWindow:
         self.ax_gr.legend(loc="lower right", fontsize=8.3)
         self.ln_gk, = self.ax_gk.plot([], [], color=COL["theory"], lw=2, label="теория (с газом)")
         self.pt_gk, = self.ax_gk.plot([], [], "o", color=COL["field"], ms=7, label="расчёт частиц")
-        self.ln_iss = self.ax_gk.axvline(ISS["k"] / 1e3, color=COL["beam"], lw=2, label="МКС: k = 3.9 рад/мм")
+        self.ln_iss = self.ax_gk.axvline(ISS["k"] / 1e3, color=COL["beam"], lw=2,
+                                         label="длина волны на МКС: 1.6 мм (k = 3.9)")
+        self.t_gk = self.ax_gk.text(0.55, 0.04, "", transform=self.ax_gk.transAxes, ha="center",
+                                    fontsize=8.5, color=COL["text2"])
         self.ax_gk.axhline(0, color=COL["zero"], lw=0.8)
         self.ax_gk.legend(loc="upper right", fontsize=8.3)
         box = fig.add_axes([0.012, 0.012, 0.976, 0.20], facecolor=COL["panel"])
@@ -1019,7 +1040,7 @@ class DustWindow:
             self.buttons.append(b)
         self.E_thr = dust_threshold()
         self.rnd = np.random.default_rng(3).random(65536)
-        self.blit = _Blitter(fig, [self.sc, self.im_st, self.ln_gr, self.ln_gr_th, self.pt_gk,
+        self.blit = _Blitter(fig, [self.sc, self.im_st, self.ln_gr, self.ln_gr_th, self.pt_gk, self.t_gk,
                                    self.t_head, self.t_body, self.t_num])
         self.running = False
         self.reset()
@@ -1052,7 +1073,7 @@ class DustWindow:
         g = dust_omega(kk, s.d).imag
         self.ln_gk.set_data(kk / 1e3, g)
         self.ax_gk.set_xlim(0, kk[-1] / 1e3)
-        self.ax_gk.set_ylim(min(g.min(), -5) * 1.1, max(g.max(), 5) * 1.35)
+        self.ax_gk.set_ylim(min(g.min(), -5) * 1.1, max(g.max(), 5) * 1.9)     # сверху место для легенды
         self.pt_gk.set_data([], [])
         self.update()
         self.blit.full()
@@ -1091,8 +1112,12 @@ class DustWindow:
             yy = a0 * np.exp(s.gamma0 * (tt - t0))
             ok = (yy < 1.5) & (yy > 1e-6)
             self.ln_gr_th.set_data(tt[ok], yy[ok])
-        if s.gamma_meas is not None:
-            self.pt_gk.set_data([s.k_modes[s.m0] / 1e3], [s.gamma_meas])
+        if s.meas_modes is not None:
+            self.pt_gk.set_data(s.meas_modes[:, 0] / 1e3, s.meas_modes[:, 1])
+            self.t_gk.set_text("")
+        else:
+            self.pt_gk.set_data([], [])
+            self.t_gk.set_text("зелёные точки появятся в конце стадии роста")
         d = s.d
         stage = DUST_STAGES[s.stage] if s.gamma0 > 0 else DUST_BELOW
         self.t_head.set_text(stage[0])
@@ -1111,7 +1136,7 @@ class DustWindow:
 
 
 DUST_STAGES = [
-    ("1. НАЧАЛО", "Облако пыли почти однородное (неровность 0.1 %). Поле разряда гонит ионы неона сквозь "
+    ("1. НАЧАЛО", "Облако пыли почти однородное (неровность 0.1 %). Поле разряда гонит положительные ионы неона сквозь "
                   "облако со скоростью около 260 м/с — это наш «пучок». Пыль в среднем стоит."),
     ("2. РОСТ", "Ионы обгоняют волну плотности пыли и отдают ей энергию, как электроны пучка в окне 1. "
                 "Газ тормозит пыль и отнимает энергию. Поле разряда выше порога, поэтому волна растёт "
