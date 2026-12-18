@@ -303,7 +303,7 @@ function beamLoss(s) { let K = 0; for (let p = N; p < 2*N; p++) K += s.v[p] * s.
 
 // ---------------------------------------------------------------- рисование: общее
 function setup(id) {
-  const c = document.getElementById(id), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.getAttribute("height");
+  const c = document.getElementById(id), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c._h0 || (c._h0 = +c.getAttribute("height"));
   c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = h + "px";
   const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { c, g, w, h, dpr };

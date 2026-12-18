@@ -1123,7 +1123,7 @@ class DustWindow:
         self.sc = self.ax_cl.scatter([], [], s=1.6, c="#e9f3ff", linewidths=0)
         self.im_st = self.ax_st.imshow(np.zeros((2, 2)), origin="lower", aspect="auto", cmap=matplotlib_cmap("jet", COL["axes"]),
                                        vmin=1.15, vmax=2.4, interpolation="bilinear")   # как в статье: фон синий, гребни яркие
-        self.ax_st.text(0.005, 0.985, "каждый столбик — снимок облака в момент t;  наклонная полоса — гребень пыли бежит вверх по трубке",
+        self.ax_st.text(0.005, 0.985, "каждый столбик — снимок облака (выдержка 20 мс);  наклонная полоса — гребень пыли бежит вверх по трубке",
                         transform=self.ax_st.transAxes, va="top", fontsize=8.8, color=COL["text"],
                         bbox=dict(boxstyle="round,pad=0.3", fc=COL["panel"], ec=COL["edge"], alpha=0.85))
         cb = fig.colorbar(self.im_st, cax=fig.add_axes([0.935, 0.29, 0.011, 0.58]))
@@ -1173,6 +1173,7 @@ class DustWindow:
         self.page_t0 = 0.0                        # с какого момента идёт текущая страница
         self.st = np.full((s.ng // 2, self.NT), np.nan)     # ещё не снятые столбики — пустые
         self._col = 0
+        self.cam_ema = None                       # плотность, усреднённая за выдержку камеры
         self.im_st.set_extent([0, self.T_PAGE, 0, X])
         self.ax_st.set_xlim(0, self.T_PAGE)
         self.update()
@@ -1212,10 +1213,16 @@ class DustWindow:
     def record_camera(self):
         """Снимок облака: плотность вдоль x → новый столбик «камеры»."""
         s = self.sim
+        # выдержка камеры ≈ 20 мс: плотность усредняется по времени (быстрые колебания пылинок
+        # в гребне камера не видит, как и в опыте), иначе гребни рисуются пунктиром
+        p1 = s.density(self.cam_filt)
+        if self.cam_ema is None:
+            self.cam_ema = p1
+        else:
+            self.cam_ema += (p1 - self.cam_ema) * min(1.0, 5 * s.dt / 0.01)
         col = min(int((s.t - self.page_t0) / self.T_PAGE * self.NT), self.NT - 1)
         if col >= self._col:
-            prof = s.density(self.cam_filt)
-            self.st[:, self._col:col + 1] = prof.reshape(-1, 2).mean(axis=1)[:, None]
+            self.st[:, self._col:col + 1] = self.cam_ema.reshape(-1, 2).mean(axis=1)[:, None]
             self._col = col + 1
 
     def update(self):
