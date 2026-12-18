@@ -117,6 +117,8 @@ def fastest_wave(alpha, vb, n_p=N_P):
 #     E_нас = C·γ²·m/(e k),   C = 1.77² = 3.12   (число из одноволновой модели [2]).
 C_TRAP = 3.12
 
+GROW = np.exp(2.5)      # γ волны меряем, когда она выросла в e^2.5 ≈ 12 раз (см. measure_growth)
+
 
 def saturation_theory(gamma, k):
     return C_TRAP * gamma ** 2 * M_E / (E_CHARGE * k)
@@ -209,7 +211,11 @@ class BeamSim:
         # что измеряем
         self.stage = 0
         self.gamma_meas = None      # γ главной волны по расчёту
-        self.meas_modes = None      # (k, γ) для каждой растущей волны по расчёту
+        self.meas_modes = None      # (k, γ) для каждой уже измеренной волны по расчёту
+        self.meas = {}              # номер волны → измеренный γ
+        self.meas_cand = [m for m in range(self.M) if self.gamma_modes[m] >= 0.3 * self.gamma0]
+        self.t_meas0 = 0.5 / self.gamma0        # с этого момента рост ровный, отсюда и меряем
+        self._j0 = None
         self.sat = None             # момент, когда рост остановился: dict(t, A, j)
         self.t_cav = None           # когда появились каверны (только с подвижными ионами)
 
@@ -287,15 +293,15 @@ class BeamSim:
         A = self.amplitude()
         if self.stage == 0 and A > 30 * self.A0:
             self.stage = 1
-        if self.stage == 1 and self.meas_modes is None and A > 0.05 * self.E_sat_theory:
-            self.measure_growth()
+        if self.t >= self.t_meas0 and len(self.meas) < len(self.meas_cand):
+            self.measure_growth(force=A > 0.05 * self.E_sat_theory)
         if self.stage >= 1 and self.sat is None:
             a = np.array(self.hist_A)
             j = int(np.argmax(a))
             if a[-1] < 0.85 * a[j] and a[j] > 0.3 * self.E_sat_theory:
                 self.sat = dict(t=self.hist_t[j], A=a[j], j=j, loss=self.beam_loss())
-                if self.meas_modes is None:
-                    self.measure_growth()
+                if len(self.meas) < len(self.meas_cand):
+                    self.measure_growth(force=True)
                 self.stage = 2
         if self.stage == 2 and self.sat is not None and self.t > self.sat["t"] + 4 / self.gamma0:
             self.stage = 3
@@ -303,20 +309,24 @@ class BeamSim:
             self.stage = 4
             self.t_cav = self.t
 
-    def measure_growth(self):
-        """γ из расчёта: наклон прямой ln A(t) на стадии роста — для каждой растущей волны."""
-        t = np.array(self.hist_t)
-        a = np.abs(np.array(self.hist_Ek))
-        sel = t > 0.5 / self.gamma0
-        out = []
-        for m in range(self.M):
-            if self.gamma_modes[m] < 0.3 * self.gamma0:
-                continue
-            g = np.polyfit(t[sel], np.log(a[sel, m]), 1)[0]
-            out.append((self.k_modes[m], g))
-            if m == self.m0:
-                self.gamma_meas = g
-        self.meas_modes = np.array(out)
+    def measure_growth(self, force=False):
+        """γ из расчёта для каждой растущей волны: наклон прямой ln A(t), начиная с 0.5/γ.
+        Каждую волну меряем в тот момент, когда она сама выросла в e^2.5 ≈ 12 раз: быстрые
+        волны — раньше, медленные — позже, поэтому зелёные точки появляются по одной.
+        force=True: главная волна уже близко к насыщению — меряем все оставшиеся."""
+        if self._j0 is None:
+            self._j0 = int(np.searchsorted(self.hist_t, self.t_meas0))
+        j0, now = self._j0, self.hist_Ek[-1]
+        todo = [m for m in self.meas_cand if m not in self.meas
+                and (force or abs(now[m]) >= GROW * abs(self.hist_Ek[j0][m]))]
+        if not todo:
+            return
+        t = np.array(self.hist_t[j0:])
+        a = np.abs(np.array(self.hist_Ek[j0:]))
+        for m in todo:
+            self.meas[m] = np.polyfit(t, np.log(a[:, m]), 1)[0]
+        self.meas_modes = np.array([(self.k_modes[m], self.meas[m]) for m in sorted(self.meas)])
+        self.gamma_meas = self.meas.get(self.m0, self.gamma_meas)
 
     def run_to_saturation(self, extra=0.0, max_t=None):
         """Счёт без окна: до остановки роста (и ещё extra/γ после)."""
@@ -467,6 +477,12 @@ class DustSim:
         self.record()
         self.t_seed = 4.0 / max(d["nu_d"], 0.3 * d["w_pd"])        # время, пока «устаканится» затравка
         self.stage, self.gamma_meas, self.sat, self.meas_modes = 0, None, None, None
+        self.meas = {}              # номер волны → измеренный γ
+        # меряем волны, которые растут не медленнее 0.75·γ главной (у медленных рост за это время
+        # мал и наклон неточный); близко к порогу — только главную
+        self.meas_cand = ([m for m in range(self.M) if self.gamma_modes[m] >= 0.75 * self.gamma0]
+                          if self.gamma0 > 3.0 else [self.m0])
+        self._j0, self._tot_max = None, None
         self.crest_v, self._prof, self._vc = None, None, []
 
     def solve(self):
@@ -511,40 +527,39 @@ class DustSim:
         A = self.amplitude()
         if self.stage == 0 and self.t > self.t_seed:
             self.stage = 1
-        if self.stage >= 1 and self.meas_modes is None:
-            # γ меряем один раз: когда главная волна выросла до δn/n = 0.03 (рост ещё ровный),
-            # а если волна не растёт (поле ниже порога) — через 0.6 с после затравки
+        if self.stage >= 1 and len(self.meas) < len(self.meas_cand):
+            # каждая волна — когда выросла в 12 раз; все оставшиеся — когда главная дошла до
+            # δn/n = 0.03 (рост ещё ровный), а ниже порога (волна не растёт) — через 0.6 с
             t_end = self.t_seed + 0.6 if self.gamma0 <= 0 else 4.0
-            if (self.gamma0 > 0 and A > 0.03) or self.t > t_end:
-                self.measure_growth()
-        if self.stage == 1 and A > 0.3:
+            self.measure_growth(force=(self.gamma0 > 0 and A > 0.03) or self.t > t_end)
+        # стадии 2–3 — по общей неровности облака (все волны вместе): δn/n_rms = √(Σ a²/2)
+        tot = float(np.sqrt(0.5 * np.sum(self.hist_a[-1] ** 2)))
+        if self.stage >= 1 and (self._tot_max is None or tot > self._tot_max[1]):
+            self._tot_max = (self.t, tot)
+        if self.stage == 1 and tot > 0.3:              # пыль собралась в плотные гребни
             self.stage = 2
-        if self.stage == 2 and self.sat is None:
-            a = np.array(self.hist_a)[:, self.m0]
-            j = int(np.argmax(a))
-            if a[-1] < 0.85 * a[j]:
-                self.sat = dict(t=self.hist_t[j], A=a[j])
-                self.stage = 3
+        if self.stage == 2 and self.sat is None and tot < 0.85 * self._tot_max[1]:
+            self.sat = dict(t=self._tot_max[0], A=self._tot_max[1])     # рост остановился
+            self.stage = 3
         if self.stage >= 1:
             self.crest_speed()
 
-    def measure_growth(self):
-        """γ из расчёта: наклон прямой ln(δn/n) от t — для каждой волны, которая растёт не медленнее
-        0.75·γ главной (у медленных волн рост за это время мал и наклон неточный)."""
-        t = np.array(self.hist_t)
-        a = np.array(self.hist_a)
-        sel = t > self.t_seed
-        if self.gamma0 > 3.0:
-            modes = [m for m in range(self.M) if self.gamma_modes[m] >= 0.75 * self.gamma0]
-        else:
-            modes = [self.m0]
-        out = []
-        for m in modes:
-            g = np.polyfit(t[sel], np.log(a[sel, m]), 1)[0]
-            out.append((self.k_modes[m], g))
-            if m == self.m0:
-                self.gamma_meas = g
-        self.meas_modes = np.array(out)
+    def measure_growth(self, force=False):
+        """γ из расчёта: наклон прямой ln(δn/n) от t, начиная с конца затравки. Каждую волну
+        меряем, когда она выросла в e^2.5 ≈ 12 раз (как в окне 1); force — все оставшиеся."""
+        if self._j0 is None:
+            self._j0 = int(np.searchsorted(self.hist_t, self.t_seed))
+        j0, now = self._j0, self.hist_a[-1]
+        todo = [m for m in self.meas_cand if m not in self.meas
+                and (force or now[m] >= GROW * self.hist_a[j0][m])]
+        if not todo:
+            return
+        t = np.array(self.hist_t[j0:])
+        a = np.array(self.hist_a[j0:])
+        for m in todo:
+            self.meas[m] = np.polyfit(t, np.log(a[:, m]), 1)[0]
+        self.meas_modes = np.array([(self.k_modes[m], self.meas[m]) for m in sorted(self.meas)])
+        self.gamma_meas = self.meas.get(self.m0, self.gamma_meas)
 
     def crest_speed(self):
         """Скорость гребней относительно облака: на сколько сдвинулся профиль плотности
@@ -657,6 +672,12 @@ def _style():
                          "axes.grid": True, "grid.color": COL["grid"], "grid.linewidth": 0.8,
                          "toolbar": "None"})
     return plt
+
+
+def matplotlib_cmap(name, bad):
+    """Палитра для «камеры»; ещё не снятые столбики (NaN) — цветом фона."""
+    import matplotlib
+    return matplotlib.colormaps[name].with_extremes(bad=bad)
 
 
 def _rgb(h):
@@ -932,9 +953,10 @@ class BeamWindow:
         # γ(k): точки расчёта
         if s.meas_modes is not None:
             self.pt_gk.set_data(s.meas_modes[:, 0] / 100, s.meas_modes[:, 1] / 1e8)
-            self.t_gk.set_text("")
         else:
-            self.t_gk.set_text("зелёные точки появятся в конце стадии роста")
+            self.pt_gk.set_data([], [])
+        self.t_gk.set_text("" if len(s.meas) == len(s.meas_cand)
+                           else "точка появляется, когда волна выросла в 12 раз")
         # спектр
         A = s.spectrum()
         lo = s.A0 / 10
@@ -1101,6 +1123,11 @@ class TableWindow:
 class DustWindow:
     """Окно 2: поток ионов сквозь облако пыли, как в опыте PK-4 на МКС."""
 
+    # кусок облака: 24 длины волны ≈ 23.5 мм (поле зрения камеры на МКС — около 45 мм [8])
+    SIM = dict(N=98304, ng=1536, n_waves=24)
+    CLOUD_PTS = 14000          # сколько слоёв рисовать точками на графике 1
+    T_PAGE = 1.6               # «камера»: одна страница — 1.6 с, потом начинается следующая
+
     def __init__(self, E=240.0):
         from matplotlib.widgets import Button
         plt = self.plt = _style()
@@ -1137,8 +1164,8 @@ class DustWindow:
         self.ax_gk.set_xlabel("волновое число k = 2π/λ, рад/мм")
         self.ax_gk.set_ylabel("γ, 1/с")
         self.sc = self.ax_cl.scatter([], [], s=2.0, c="#e9f3ff", linewidths=0)
-        self.im_st = self.ax_st.imshow(np.zeros((2, 2)), origin="lower", aspect="auto", cmap="turbo",
-                                       vmin=0, vmax=2.5, interpolation="nearest")
+        self.im_st = self.ax_st.imshow(np.zeros((2, 2)), origin="lower", aspect="auto", cmap=matplotlib_cmap("jet", COL["axes"]),
+                                       vmin=0.7, vmax=3.0, interpolation="nearest")   # как в статье: фон синий, гребни яркие
         self.ax_st.text(0.01, 0.97, "каждый столбик — снимок облака в момент t;\nнаклонная полоса — гребень пыли бежит вдоль x",
                         transform=self.ax_st.transAxes, va="top", fontsize=8.8, color=COL["text"],
                         bbox=dict(boxstyle="round,pad=0.3", fc=COL["panel"], ec=COL["edge"], alpha=0.85))
@@ -1172,7 +1199,7 @@ class DustWindow:
             b.on_clicked(lambda _e, f=fn: f())
             self.buttons.append(b)
         self.E_thr = dust_threshold()
-        self.rnd = np.random.default_rng(3).random(65536)
+        self.rnd = np.random.default_rng(3).random(self.CLOUD_PTS)
         self.blit = _Blitter(fig, [self.sc, self.im_st, self.ln_gr, self.ln_gr_th, self.pt_gk, self.t_gk,
                                    self.t_head, self.t_body, self.t_num],
                              regions=[self.ax_cl, self.ax_st, self.ax_gr, self.ax_gk, box])
@@ -1190,16 +1217,18 @@ class DustWindow:
         self.running = not self.running
 
     def reset(self):
-        self.sim = s = DustSim(E=self.s_E.val)
+        self.sim = s = DustSim(E=self.s_E.val, **self.SIM)
         self.running = False
         X = s.L * 1e3
         self.ax_cl.set_xlim(0, X)
         self.ax_cl.set_ylim(0, 1)
-        self.T_view = 1.6
-        self.NT = 320                             # столбиков на «камере» (снимок каждые 5 мс)
-        self.st = np.ones((s.ng // 2, self.NT))
+        self.T_view = 1.6                         # ось времени графика 3
+        self.NT = 320                             # столбиков на странице «камеры» (снимок каждые 5 мс)
+        self.page_t0 = 0.0                        # с какого момента идёт текущая страница
+        self.st = np.full((s.ng // 2, self.NT), np.nan)     # ещё не снятые столбики — пустые
         self._col = 0
-        self.im_st.set_extent([0, self.T_view, 0, X])
+        self.im_st.set_extent([0, self.T_PAGE, 0, X])
+        self.ax_st.set_xlim(0, self.T_PAGE)
         self.ax_gr.set_xlim(0, self.T_view)
         self.ax_gr.set_ylim(3e-4 if s.gamma0 > 0 else 1e-6, 3)
         self.th_anchor = None
@@ -1221,16 +1250,20 @@ class DustWindow:
             return
         s = self.sim
         s.step(30)
-        longer = s.t >= self.T_view
-        if longer:                               # время кончилось — растягиваем ось в 1.5 раза,
-            self.T_view *= 1.5                   # уже нарисованную «камеру» сжимаем
-            old = self.st
-            self.st = np.ones_like(old)
-            j = np.arange(int(self.NT / 1.5))
-            self.st[:, j] = old[:, np.minimum((j * 1.5).astype(int), self.NT - 1)]
-            self._col = int(self._col / 1.5)
-            self.im_st.set_extent([0, self.T_view, 0, s.L * 1e3])
+        longer = False
+        if s.t >= self.T_view:                   # ось графика 3 кончилась — растягиваем в 1.5 раза
+            self.T_view *= 1.5
             self.ax_gr.set_xlim(0, self.T_view)
+            longer = True
+        if s.t >= self.page_t0 + self.T_PAGE:    # «камера» заполнилась — сдвигаем на полстраницы:
+            h = self.NT // 2                     # последние 0.8 с остаются, справа пусто
+            self.page_t0 += self.T_PAGE / 2      # (не сжимаем: наклон полос = скорость гребней)
+            self.st[:, :h] = self.st[:, h:]
+            self.st[:, h:] = np.nan
+            self._col = h
+            self.im_st.set_extent([self.page_t0, self.page_t0 + self.T_PAGE, 0, s.L * 1e3])
+            self.ax_st.set_xlim(self.page_t0, self.page_t0 + self.T_PAGE)
+            longer = True
         self.update()
         if longer:
             self.blit.full()
@@ -1239,10 +1272,10 @@ class DustWindow:
 
     def update(self):
         s = self.sim
-        n = 9000
+        n = self.CLOUD_PTS
         idx = np.linspace(0, s.N - 1, n).astype(int)
         self.sc.set_offsets(np.c_[s.x[idx] * 1e3, 0.05 + 0.9 * self.rnd[:n]])
-        col = min(int(s.t / self.T_view * self.NT), self.NT - 1)
+        col = min(int((s.t - self.page_t0) / self.T_PAGE * self.NT), self.NT - 1)
         prof = s.density()
         self.st[:, self._col:col + 1] = prof.reshape(-1, 2).mean(axis=1)[:, None]
         self._col = col + 1
@@ -1263,10 +1296,11 @@ class DustWindow:
             self.ln_gr_th.set_data(tt[ok], yy[ok])
         if s.meas_modes is not None:
             self.pt_gk.set_data(s.meas_modes[:, 0] / 1e3, s.meas_modes[:, 1])
-            self.t_gk.set_text("")
         else:
             self.pt_gk.set_data([], [])
-            self.t_gk.set_text("зелёные точки появятся в конце стадии роста")
+        self.t_gk.set_text("" if len(s.meas) == len(s.meas_cand)
+                           else ("точка появляется, когда волна выросла в 12 раз" if s.gamma0 > 0
+                                 else "волна не растёт: γ измерим через 0.6 с"))
         d = s.d
         stage = DUST_STAGES[s.stage] if s.gamma0 > 0 else DUST_BELOW
         self.t_head.set_text(stage[0])
@@ -1285,7 +1319,7 @@ class DustWindow:
 
 
 DUST_STAGES = [
-    ("1. НАЧАЛО", "Облако пыли почти однородное (неровность 0.1 %). Поле разряда гонит положительные ионы неона сквозь "
+    ("1. НАЧАЛО", "Облако пыли почти однородное (неровность меньше 1 %). Поле разряда гонит положительные ионы неона сквозь "
                   "облако со скоростью около 260 м/с — это наш «пучок». Пыль в среднем стоит."),
     ("2. РОСТ", "Ионы обгоняют волну плотности пыли и отдают ей энергию, как электроны пучка в окне 1. "
                 "Газ тормозит пыль и отнимает энергию. Поле разряда выше порога, поэтому волна растёт "
