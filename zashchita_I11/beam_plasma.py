@@ -318,14 +318,6 @@ class BeamSim:
                 self.gamma_meas = g
         self.meas_modes = np.array(out)
 
-    def separatrix(self, xs):
-        """Граница ямы главной волны E = A cos(kx + φ) на плоскости (x, v) [2]:
-        (v − v_ф)² = (2eA/(mk))·(1 − sin(kx + φ)). Внутри — запертые электроны."""
-        z = self.hist_Ek[-1][self.m0]
-        A, ph, k = abs(z), np.angle(z), self.k_modes[self.m0]
-        dv = np.sqrt(2 * E_CHARGE * A / (M_E * k) * (1 - np.sin(k * xs + ph)))
-        return self.v_phase + dv, self.v_phase - dv
-
     def run_to_saturation(self, extra=0.0, max_t=None):
         """Счёт без окна: до остановки роста (и ещё extra/γ после)."""
         max_t = max_t or 40 / self.gamma0
@@ -603,7 +595,8 @@ STAGES = [
      "растёт как e^(γt) — на графике 3 это прямая линия."),
     ("3. ЗАХВАТ: РОСТ ОСТАНОВИЛСЯ",
      "Волна стала такой сильной, что электроны пучка больше не обгоняют её, а застряли "
-     "в её «ямах» (внутри линии «граница ямы» на графике 1). Рост остановился."),
+     "в её «ямах» и качаются там: на графике 1 оранжевые полосы закручиваются в петли. "
+     "Рост остановился."),
     ("4. ВИХРИ",
      "Запертые электроны крутятся в ямах «вихрями»: полоборота отдают энергию волне, "
      "полоборота забирают. Волна больше не растёт, пучок расплылся по скоростям. "
@@ -751,13 +744,11 @@ class BeamWindow:
         self.ax_sp.set_ylabel("поле волны, В/м")
         self.ax_sp.set_yscale("log")
         # подписи цветов над фазовым портретом
-        for x, txt, c in ((0.06, "● электроны плазмы", COL["plasma"]), (0.19, "● электроны пучка", COL["beam"]),
-                          (0.31, "— граница ямы волны", COL["sep"])):
+        for x, txt, c in ((0.06, "● электроны плазмы", COL["plasma"]), (0.19, "● электроны пучка", COL["beam"])):
             fig.text(x, 0.905, txt, color=c, fontsize=10, weight="bold")
         # художники
         self.im = self.ax_ph.imshow(np.zeros((2, 2, 3), np.uint8), origin="lower", aspect="auto",
                                     interpolation="bilinear")
-        self.ln_sep, = self.ax_ph.plot([], [], color=COL["sep"], lw=1.3)
         self.ln_vb = self.ax_ph.axhline(1, color=COL["beam"], ls="--", lw=0.8, alpha=0.7)
         self.ln_E, = self.ax_E.plot([], [], color=COL["field"], lw=1.8)
         self.ax_Ei = self.ax_E.twinx()               # правая шкала: плотность ионов (если ионы подвижны)
@@ -806,7 +797,7 @@ class BeamWindow:
             b.label.set_fontsize(9.5)
             b.on_clicked(lambda _e, f=fn: f())
             self.buttons.append(b)
-        self.blit = _Blitter(fig, [self.im, self.ln_sep, self.ln_E, self.ln_ni, self.ln_gr, self.pt_sat, self.t_sat,
+        self.blit = _Blitter(fig, [self.im, self.ln_E, self.ln_ni, self.ln_gr, self.pt_sat, self.t_sat,
                                    self.pt_gk, self.t_gk, self.ln_sp, self.ln_sp0,
                                    self.t_head, self.t_body, self.t_num],
                              regions=[self.ax_ph, self.ax_E, self.ax_Ei, self.ax_gr, self.ax_gk, self.ax_sp, box])
@@ -842,7 +833,6 @@ class BeamWindow:
         self.ax_ph.set_ylim(self.vmin / 1e6, self.vmax / 1e6)
         self.ax_ph.set_ylabel("скорость v, 10⁶ м/с")
         self.ln_vb.set_ydata([vb / 1e6] * 2)
-        self.xs = np.linspace(0, s.L, 400)
         self.xg = np.arange(s.ng) * s.dx * 100
         # рост: оси и теория
         T = 2.4 * np.log(s.E_sat_theory / s.A0) / s.gamma0
@@ -911,11 +901,6 @@ class BeamWindow:
     def update(self):
         s = self.sim
         self.im.set_data(self.phase_image())
-        if s.amplitude() > 0.01 * s.E_sat_theory:
-            vu, vd = s.separatrix(self.xs)
-            self.ln_sep.set_data(np.r_[self.xs, np.nan, self.xs] * 100, np.r_[vu, np.nan, vd] / 1e6)
-        else:
-            self.ln_sep.set_data([], [])
         # поле
         Em = max(np.abs(s.E).max(), 1e-12)
         rescale = self.E_lim is None or Em > self.E_lim or Em < self.E_lim / 5
