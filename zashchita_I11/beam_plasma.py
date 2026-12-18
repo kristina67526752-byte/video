@@ -11,6 +11,10 @@
     5 спектр волн. Ползунки: n_b/n_p и скорость пучка v_b (как в задании).
     Кнопка «Таблица насыщения» — вычислительный эксперимент из задания: поле
     насыщения при разных n_b/n_p, расчёт против теории.
+    Кнопка «Ионы подвижны» — ионы H⁺ тоже двигаются (третий сорт слоёв, заряд +e).
+    Счёт идёт в 4 раза дольше: после насыщения поле собирается в сгустки и выдавливает
+    плазму, в плотности ионов появляются ямы с запертым полем — каверны (ленгмюровские
+    солитоны). На графике 2 розовая линия — плотность ионов, стадия 5.
 ОКНО 2 (кнопка «Как на МКС»). Та же неустойчивость в пылевой плазме: поток ионов
     летит сквозь облако пылинок (опыт «Плазменный кристалл-4» на МКС, статьи
     с участием В. Е. Фортова). Сравнение расчёта с измерениями на МКС.
@@ -45,18 +49,19 @@ M_E = 9.1093837015e-31          # масса электрона, кг
 EPS0 = 8.8541878128e-12         # электрическая постоянная, Ф/м
 K_B = 1.380649e-23              # постоянная Больцмана, Дж/К
 AMU = 1.66053906660e-27         # атомная единица массы, кг
+M_P = 1.67262192369e-27         # масса протона (иона водорода H⁺), кг
 
 N_P = 1.0e16                    # концентрация электронов плазмы, м⁻³ (лабораторная плазма)
 ALPHAS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05]     # n_b/n_p (ползунок)
 VBS = [5e6, 1e7, 2e7, 3e7]                           # скорость пучка, м/с (ползунок; все ≪ c)
 
 # Цвета. Тёмная тема — основная; светлая (для проектора): python3 beam_plasma.py --light
-DARK = dict(plasma="#4f9cff", beam="#ff7438", field="#2fd39a", theory="#a78bfa",
+DARK = dict(plasma="#4f9cff", beam="#ff7438", field="#2fd39a", theory="#a78bfa", ion="#ff6fb5",
             text="#e6edf3", text2="#9aa6b2", sep="#ffffff", bg="#0d1117", axes="#11161d",
             panel="#161b22", grid="#232a33", edge="#3b434d", zero="#4b5563",
             button="#262c36", button_hover="#353d49", slider="#7d8b9c", track="#2d333b",
             cell="#161b22", cell_head="#262c36", cell_edge="#3b434d", cloud="#05070a")
-LIGHT = dict(plasma="#3b7ddd", beam="#e5622a", field="#1f9d73", theory="#7b5cf0",
+LIGHT = dict(plasma="#3b7ddd", beam="#e5622a", field="#1f9d73", theory="#7b5cf0", ion="#d63384",
              text="#1f2328", text2="#57606a", sep="#1f2328", bg="white", axes="white",
              panel="#f6f7f9", grid="#eceef1", edge="#c9ced6", zero="#b0b6bf",
              button="#e7e9ee", button_hover="#d5d9e0", slider="#9aa7b8", track="#d9dde3",
@@ -133,8 +138,9 @@ def saturation_theory(gamma, k):
 # =============================================================================
 class BeamSim:
     def __init__(self, alpha=0.01, vb=1e7, n_p=N_P, N=65536, ng=512, n_waves=8,
-                 dt_wp=0.1, seed=1e-5, rng_seed=1):
+                 dt_wp=0.1, seed=1e-5, rng_seed=1, ions=False):
         self.alpha, self.vb, self.n_p, self.N, self.ng = alpha, vb, n_p, N, ng
+        self.ions = ions        # False: ионы — неподвижный фон; True: ионы H⁺ двигаются (третий сорт слоёв)
         self.wp = plasma_frequency(n_p)
         self.dt = dt_wp / self.wp
         # самая быстрая волна и длина куска
@@ -181,20 +187,31 @@ class BeamSim:
                 ph = np.exp(1j * k * x0)
                 xs[s] += np.real(xi * ph)
                 vs[s] += np.real(-1j * d * xi * ph)
+        if ions:                                     # ионы: сначала стоят ровно, их столько,
+            xs.append(x0.copy())                     # чтобы заряд всей плазмы был 0
+            vs.append(np.zeros(N))
+            self.w_i = (1 + alpha) * n_p * self.L / N / self.dx
         self.x = np.concatenate(xs) % self.L
         self.v = np.concatenate(vs)
+        self.elec = slice(0, 2 * N)                  # все электроны (плазма + пучок)
         self.beam = slice(N, 2 * N)
+        self.ion = slice(2 * N, 3 * N)
+        self.smooth = np.cos(0.5 * kk * self.dx) ** 16          # только для рисования плотности ионов
         self.t = 0.0
         self.solve()
-        self.v -= 0.5 * E_CHARGE / M_E * self.gather() * self.dt   # «чехарда»: v на полшага назад
+        g = self.gather()
+        self.v[self.elec] -= 0.5 * E_CHARGE / M_E * g[self.elec] * self.dt   # «чехарда»: v на полшага назад
+        if ions:
+            self.v[self.ion] += 0.5 * E_CHARGE / M_P * g[self.ion] * self.dt
         self.K0_beam = 0.5 * M_E * alpha * n_p * vb * vb            # энергия пучка, Дж/м³
-        self.hist_t, self.hist_Ek, self.hist_Kb = [], [], []
+        self.hist_t, self.hist_Ek, self.hist_Kb, self.hist_dni = [], [], [], []
         self.record()
         # что измеряем
         self.stage = 0
         self.gamma_meas = None      # γ главной волны по расчёту
         self.meas_modes = None      # (k, γ) для каждой растущей волны по расчёту
         self.sat = None             # момент, когда рост остановился: dict(t, A, j)
+        self.t_cav = None           # когда появились каверны (только с подвижными ионами)
 
     # ---------------------------------------------------------------- шаг
     def solve(self):
@@ -209,7 +226,14 @@ class BeamSim:
             c = np.bincount(i[sl], 1 - f[sl], ng + 1) + np.bincount(i[sl] + 1, f[sl], ng + 1)
             c[0] += c[ng]
             n_e[:ng] += c[:ng] * self.w[s]
-        rho = E_CHARGE * ((1 + self.alpha) * self.n_p - n_e[:ng])
+        if self.ions:                                  # ионы — такие же слои, только заряд «+»
+            sl = self.ion
+            c = np.bincount(i[sl], 1 - f[sl], ng + 1) + np.bincount(i[sl] + 1, f[sl], ng + 1)
+            c[0] += c[ng]
+            self.n_i = c[:ng] * self.w_i
+        else:                                          # неподвижный ровный фон
+            self.n_i = np.full(ng, (1 + self.alpha) * self.n_p)
+        rho = E_CHARGE * (self.n_i - n_e[:ng])
         self.Ek = np.fft.rfft(rho) * self.green
         self.E = np.fft.irfft(self.Ek, ng)
         self._Ex = np.append(self.E, self.E[0])
@@ -221,7 +245,10 @@ class BeamSim:
     def step(self, n=1):
         """Шаг 4: закон Ньютона, n раз."""
         for _ in range(n):
-            self.v -= (E_CHARGE / M_E * self.dt) * self.gather()
+            g = self.gather()
+            self.v[self.elec] -= (E_CHARGE / M_E * self.dt) * g[self.elec]     # электрон: заряд «−»
+            if self.ions:
+                self.v[self.ion] += (E_CHARGE / M_P * self.dt) * g[self.ion]   # ион H⁺: заряд «+»
             self.x += self.v * self.dt
             self.x %= self.L
             self.t += self.dt
@@ -233,6 +260,14 @@ class BeamSim:
         self.hist_t.append(self.t)
         self.hist_Ek.append(2 * self.Ek[1:self.M + 1] / self.ng)   # амплитуды волн, В/м (комплексные)
         self.hist_Kb.append(0.5 * M_E * self.alpha * self.n_p * np.mean(self.v[self.beam] ** 2))
+        if self.ions:
+            d = self.ion_density()
+            self.hist_dni.append((np.sqrt(np.mean(d * d)), d.min()))
+
+    def ion_density(self):
+        """δn_i/n_i вдоль x (сглажено от шума слоёв): −0.1 значит ионов на 10 % меньше среднего."""
+        n0 = (1 + self.alpha) * self.n_p
+        return np.fft.irfft(np.fft.rfft(self.n_i / n0 - 1.0) * self.smooth, self.ng)
 
     # ---------------------------------------------------------------- измерения
     def amplitude(self, m=None):
@@ -263,6 +298,9 @@ class BeamSim:
                 self.stage = 2
         if self.stage == 2 and self.sat is not None and self.t > self.sat["t"] + 4 / self.gamma0:
             self.stage = 3
+        if self.stage == 3 and self.ions and self.hist_dni[-1][1] < -0.03:   # яма в плотности ионов > 3 %
+            self.stage = 4
+            self.t_cav = self.t
 
     def measure_growth(self):
         """γ из расчёта: наклон прямой ln A(t) на стадии роста — для каждой растущей волны."""
@@ -565,6 +603,11 @@ STAGES = [
      "Запертые электроны крутятся в ямах «вихрями»: полоборота отдают энергию волне, "
      "полоборота забирают. Волна больше не растёт, пучок расплылся по скоростям. "
      "На графике 5 появились новые волны — начинается турбулентность."),
+    ("5. КАВЕРНЫ (СОЛИТОНЫ)",
+     "Ионы пришли в движение. Поле собралось в отдельные сгустки и выдавливает плазму: в плотности "
+     "ионов появились ямы (розовая линия на графике 2, сейчас до {dnmin}), а поле заперто в этих ямах. "
+     "Это каверны, или ленгмюровские солитоны. Потом поле в них гаснет, отдав энергию электронам, "
+     "а ямы остаются."),
 ]
 
 
@@ -595,6 +638,8 @@ class ListSlider:
         self.s = Slider(ax, label, 0, len(values) - 1, valinit=self.values.index(init), valstep=1,
                         color=COL["slider"], track_color=COL["track"])
         self.s.label.set_fontsize(10)
+        if hasattr(self.s, "vline"):              # красная метка начального значения не нужна
+            self.s.vline.set_visible(False)
         self.s.valtext.set_text(fmt(init))
         self.s.on_changed(lambda i: self.s.valtext.set_text(fmt(self.val)))
 
@@ -636,6 +681,8 @@ class _Blitter:
             fig.canvas.mpl_connect("draw_event", self._on_draw)
 
     def _on_draw(self, _event):
+        if not hasattr(self.fig.canvas, "copy_from_bbox"):     # окно уже закрыто
+            return
         self.bg = self.fig.canvas.copy_from_bbox(self.fig.bbox)
         for a in self.artists:
             self.fig.draw_artist(a)
@@ -703,6 +750,10 @@ class BeamWindow:
         self.ln_sep, = self.ax_ph.plot([], [], color=COL["sep"], lw=1.3)
         self.ln_vb = self.ax_ph.axhline(1, color=COL["beam"], ls="--", lw=0.8, alpha=0.7)
         self.ln_E, = self.ax_E.plot([], [], color=COL["field"], lw=1.8)
+        self.ax_Ei = self.ax_E.twinx()               # правая шкала: плотность ионов (если ионы подвижны)
+        self.ax_Ei.grid(False)
+        self.ax_Ei.tick_params(axis="y", colors=COL["ion"], labelsize=8.5)
+        self.ln_ni, = self.ax_Ei.plot([], [], color=COL["ion"], lw=1.6)
         self.ax_E.axhline(0, color=COL["zero"], lw=0.8)
         self.ln_gr, = self.ax_gr.plot([], [], color=COL["field"], lw=3.2, label="расчёт частиц")
         self.ln_gr_th, = self.ax_gr.plot([], [], "--", color=COL["theory"], lw=1.3, label="теория: рост как e^(γt)")
@@ -738,17 +789,19 @@ class BeamWindow:
         self.buttons = []
         for rect, label, fn in (([0.27, 0.266, 0.075, 0.032], "Пуск / пауза", self.toggle),
                                 ([0.35, 0.266, 0.06, 0.032], "Заново", self.reset),
-                                ([0.27, 0.228, 0.14, 0.032], "Таблица насыщения", self.table),
-                                ([0.42, 0.228, 0.15, 0.032], "Как на МКС (пылевая плазма) →", self.open_dust)):
+                                ([0.27, 0.228, 0.11, 0.032], "Таблица насыщения", self.table),
+                                ([0.385, 0.228, 0.095, 0.032], "Ионы подвижны: нет", self.toggle_ions),
+                                ([0.485, 0.228, 0.087, 0.032], "Как на МКС →", self.open_dust)):
             b = Button(fig.add_axes(rect), label, color=COL["button"], hovercolor=COL["button_hover"])
             b.label.set_fontsize(9.5)
             b.on_clicked(lambda _e, f=fn: f())
             self.buttons.append(b)
-        self.blit = _Blitter(fig, [self.im, self.ln_sep, self.ln_E, self.ln_gr, self.pt_sat, self.t_sat,
+        self.blit = _Blitter(fig, [self.im, self.ln_sep, self.ln_E, self.ln_ni, self.ln_gr, self.pt_sat, self.t_sat,
                                    self.pt_gk, self.t_gk, self.ln_sp, self.ln_sp0,
                                    self.t_head, self.t_body, self.t_num])
         self.E_lim = None
         self.running = False
+        self.ions = False           # ионы: False — стоят (основной режим), True — подвижные H⁺ (каверны)
         self.reset()
         self.timer = fig.canvas.new_timer(interval=40)
         self.timer.add_callback(self.tick)
@@ -758,8 +811,17 @@ class BeamWindow:
     def toggle(self):
         self.running = not self.running
 
+    def toggle_ions(self):
+        """Ионы стоят ↔ ионы H⁺ подвижны (тогда счёт дольше: видно каверны)."""
+        self.ions = not self.ions
+        self.buttons[3].label.set_text("Ионы подвижны: да" if self.ions else "Ионы подвижны: нет")
+        self.s_sp.s.set_val(self.s_sp.values.index(40 if self.ions else 10))
+        self.reset()
+
     def reset(self):
-        self.sim = s = BeamSim(alpha=self.s_a.val, vb=self.s_v.val)
+        # с подвижными ионами слоёв 3 × 32768 (а не 2 × 65536), чтобы долгий счёт шёл быстрее
+        self.sim = s = BeamSim(alpha=self.s_a.val, vb=self.s_v.val, ions=self.ions,
+                               N=32768 if self.ions else 65536)
         self.running = False
         X = 100 * s.L
         vb = s.vb
@@ -773,6 +835,8 @@ class BeamWindow:
         self.xg = np.arange(s.ng) * s.dx * 100
         # рост: оси и теория
         T = 2.4 * np.log(s.E_sat_theory / s.A0) / s.gamma0
+        if self.ions:                                # ионы медленные: каверны появляются позже
+            T *= 4
         self.T_view = T
         self.ax_gr.set_xlim(0, T * 1e9)
         self.ax_gr.set_ylim(s.A0 / 3, s.E_sat_theory * 4)
@@ -789,10 +853,15 @@ class BeamWindow:
         self.ax_gk.set_ylim(0, 1.3 * g.max() / 1e8)
         self.pt_gk.set_data([], [])
         self.ax_sp.set_ylim(s.A0 / 10, s.E_sat_theory * 4)
+        self.ax_E.set_title("2. Поле волны E (зелёная) и плотность ионов δn_i/n_i, % (розовая, шкала справа)"
+                            if self.ions else "2. Поле волны E вдоль трубки", loc="left")
+        self.ln_ni.set_visible(self.ions)
+        self.ax_Ei.set_visible(self.ions)
+        self.ni_lim = None
         self.t_sub.set_text(
-            f"Плазма: n_p = 10¹⁶ м⁻³, ионы стоят.  Пучок: n_b/n_p = {s.alpha:g}, v_b = {s.vb / 1e6:g}·10⁶ м/с.  "
+            f"Плазма: n_p = 10¹⁶ м⁻³, ионы {'H⁺ подвижны' if self.ions else 'стоят'}.  Пучок: n_b/n_p = {s.alpha:g}, v_b = {s.vb / 1e6:g}·10⁶ м/с.  "
             f"Кусок плазмы L = {100 * s.L:.2f} см = 8 длин самой быстрой волны (λ = {200 * np.pi / s.k0:.2f} см), "
-            f"концы склеены в кольцо.  Слоёв: 2 × {s.N}.")
+            f"концы склеены в кольцо.  Слоёв: {3 if self.ions else 2} × {s.N}.")
         self.E_lim = None
         self.update()
         self.blit.full()
@@ -843,6 +912,14 @@ class BeamWindow:
             self.ax_E.set_ylim(-self.E_lim / self.E_f, self.E_lim / self.E_f)
             self.ax_E.set_ylabel(f"E, {unit}")
         self.ln_E.set_data(self.xg, s.E / self.E_f)
+        if s.ions:                                   # плотность ионов, %
+            d = 100 * s.ion_density()
+            dm = max(np.abs(d).max(), 1e-9)
+            if self.ni_lim is None or dm > self.ni_lim or (dm < self.ni_lim / 5 and self.ni_lim > 2):
+                self.ni_lim = max(1.4 * dm, 2.0)
+                self.ax_Ei.set_ylim(-self.ni_lim, self.ni_lim)
+                rescale = True
+            self.ln_ni.set_data(self.xg, d)
         # рост
         t = np.array(s.hist_t)
         a = np.abs(np.array(s.hist_Ek)[:, s.m0])
@@ -866,7 +943,8 @@ class BeamWindow:
         # текст
         head, body = STAGES[s.stage]
         self.t_head.set_text(head)
-        self.t_body.set_text(_wrap(body.format(A0=fmt_si(s.A0, "В/м")), 62))
+        dnmin = f"{100 * s.hist_dni[-1][1]:.0f} %" if s.ions else ""
+        self.t_body.set_text(_wrap(body.format(A0=fmt_si(s.A0, "В/м"), dnmin=dnmin), 62))
         gm = s.gamma_meas
         L = [f"время t            {s.t * 1e9:6.1f} нс",
              f"поле волны         {fmt_si(s.amplitude(), 'В/м')}",
@@ -874,7 +952,8 @@ class BeamWindow:
              f"γ расчёт           " + (f"{sci(gm)} 1/с ({(gm / s.gamma0 - 1) * 100:+.1f} %)" if gm else "измеряется…"),
              f"поле насыщения     теория {fmt_si(s.E_sat_theory, 'В/м')}",
              f"                   расчёт " + (fmt_si(s.sat['A'], 'В/м') if s.sat else "—"),
-             f"пучок отдал        {max(s.beam_loss(), 0) * 100:.1f} % энергии"]
+             f"пучок отдал        {max(s.beam_loss(), 0) * 100:.1f} % энергии",
+             (f"ионы: самая глубокая яма {100 * s.hist_dni[-1][1]:+.0f} %" if s.ions else "ионы стоят")]
         self.t_num.set_text("\n".join(L))
         return rescale
 
