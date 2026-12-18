@@ -462,18 +462,23 @@ const DST = [
   ["3. ГРЕБНИ", "Пыль собралась в плотные гребни, между ними облако почти пустое — как полосы на фото. Гребни бегут вдоль потока ионов (вверх по трубке): на «камере» это яркие наклонные полосы."],
   ["4. РОСТ ОСТАНОВИЛСЯ", "Волна больше не растёт: энергия, которую приносят ионы, уходит в трение пыли о газ. Гребни бегут дальше и иногда сливаются — как на рис. 3(e) в статье. Сравни скорость гребней с МКС."]];
 const DBELOW = ["ПОЛЕ НИЖЕ ПОРОГА (порог 1,68 В/см)", "Ионы текут слишком медленно: трение пыли о газ отнимает больше энергии, чем приносят ионы. Волна не растёт, а затухает: облако остаётся ровным, на «камере» полос нет. Поставь поле 2,4 В/см — волны появятся."];
-const TPAGE = 1.6, NROW = 512;          // окно «камеры» 1,6 с: наклон полос как на рис. 3e
+const TPAGE = 2.5, NROW = 512;          // окно «камеры» 2,5 с
+// Наклон полос на картинке = скорость гребней в масштабе осей. Высоту «камеры» берём от ширины,
+// чтобы при любом размере окна гребень 24 мм/с шёл под ~48°, как на рис. 3(e) в статье
+const CAM_ASPECT = Math.tan(48 * Math.PI / 180) * 23.55 / (24 * TPAGE);
 const CAM = { buf: null, W: 0, H: 0, t0: 0, img: null, cv: document.createElement("canvas") };
 function jet(t) { t = Math.max(0, Math.min(1, t)); const c = (x) => Math.max(0, Math.min(1, 1.5 - Math.abs(x))); return [255 * c(4 * t - 3), 255 * c(4 * t - 2), 255 * c(4 * t - 1)]; }
 const CV0 = 1.15, CV1 = 2.4;
-function dLayout() { const c = setupCanvas($("cDust")), W = c.w, H = c.h, top = 8, bot = 40, left = 54, cw = Math.max(48, W * 0.09), gap = 10, right = 62;
+function dLayout() { const c0 = $("cDust"), W0 = c0.clientWidth, cwid0 = W0 - 54 - Math.max(48, W0 * 0.09) - 10 - 62;
+  c0._h0 = Math.round(Math.max(340, Math.min(760, CAM_ASPECT * cwid0 + 48)));
+  const c = setupCanvas(c0), W = c.w, H = c.h, top = 8, bot = 40, left = 54, cw = Math.max(48, W * 0.09), gap = 10, right = 62;
   return { c, g: c.g, W, H, top, ph: H - top - bot, left, cw, cx0: left + cw + gap, cwid: W - left - cw - gap - right, right }; }
 function camReset() { const Lo = dLayout(), dpr = window.devicePixelRatio || 1; CAM.W = Math.max(50, Math.round(Lo.cwid * dpr)); CAM.H = Math.max(50, Math.round(Lo.ph * dpr));
   CAM.buf = new Float32Array(CAM.W * CAM.H); CAM.cnt = new Uint16Array(CAM.W * CAM.H); CAM.img = new ImageData(CAM.W, CAM.H); CAM.cv.width = CAM.W; CAM.cv.height = CAM.H;
   CAM.t0 = 0; CAM.lastX = -1; CAM.ema = null; CAM.dirty = true; }
 const camFilt = (k) => Math.exp(-0.5 * Math.pow(k * 1e-4, 2));       // камера видит гребень шириной ~0,2 мм
 function camRecord() { const s = D.sim;
-  if (s.t >= CAM.t0 + TPAGE) { const h = Math.floor(CAM.W / 2);       // страница заполнилась — сдвиг на 2 с
+  if (s.t >= CAM.t0 + TPAGE) { const h = Math.floor(CAM.W / 2);       // страница заполнилась — сдвиг на полстраницы
     for (let y = 0; y < CAM.H; y++) { const row = y * CAM.W; for (let x = 0; x < CAM.W; x++) { const ok = x + h < CAM.W;
       CAM.buf[row + x] = ok ? CAM.buf[row + x + h] : 0; CAM.cnt[row + x] = ok ? CAM.cnt[row + x + h] : 0; } }
     CAM.t0 += TPAGE * h / CAM.W; CAM.lastX -= h; }
