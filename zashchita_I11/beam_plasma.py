@@ -117,8 +117,6 @@ def fastest_wave(alpha, vb, n_p=N_P):
 #     E_нас = C·γ²·m/(e k),   C = 1.77² = 3.12   (число из одноволновой модели [2]).
 C_TRAP = 3.12
 
-GROW = np.exp(2.5)      # γ волны меряем, когда она выросла в e^2.5 ≈ 12 раз (см. measure_growth)
-
 
 def saturation_theory(gamma, k):
     return C_TRAP * gamma ** 2 * M_E / (E_CHARGE * k)
@@ -215,7 +213,6 @@ class BeamSim:
         self.meas = {}              # номер волны → измеренный γ
         self.meas_cand = [m for m in range(self.M) if self.gamma_modes[m] >= 0.3 * self.gamma0]
         self.t_meas0 = 0.5 / self.gamma0        # с этого момента рост ровный, отсюда и меряем
-        self._j0 = None
         self.sat = None             # момент, когда рост остановился: dict(t, A, j)
         self.t_cav = None           # когда появились каверны (только с подвижными ионами)
 
@@ -293,15 +290,15 @@ class BeamSim:
         A = self.amplitude()
         if self.stage == 0 and A > 30 * self.A0:
             self.stage = 1
-        if self.t >= self.t_meas0 and len(self.meas) < len(self.meas_cand):
-            self.measure_growth(force=A > 0.05 * self.E_sat_theory)
+        if not self.meas and A > 0.05 * self.E_sat_theory:     # конец стадии роста: меряем все волны разом
+            self.measure_growth()
         if self.stage >= 1 and self.sat is None:
             a = np.array(self.hist_A)
             j = int(np.argmax(a))
             if a[-1] < 0.85 * a[j] and a[j] > 0.3 * self.E_sat_theory:
                 self.sat = dict(t=self.hist_t[j], A=a[j], j=j, loss=self.beam_loss())
-                if len(self.meas) < len(self.meas_cand):
-                    self.measure_growth(force=True)
+                if not self.meas:
+                    self.measure_growth()
                 self.stage = 2
         if self.stage == 2 and self.sat is not None and self.t > self.sat["t"] + 4 / self.gamma0:
             self.stage = 3
@@ -309,24 +306,16 @@ class BeamSim:
             self.stage = 4
             self.t_cav = self.t
 
-    def measure_growth(self, force=False):
-        """γ из расчёта для каждой растущей волны: наклон прямой ln A(t), начиная с 0.5/γ.
-        Каждую волну меряем в тот момент, когда она сама выросла в e^2.5 ≈ 12 раз: быстрые
-        волны — раньше, медленные — позже, поэтому зелёные точки появляются по одной.
-        force=True: главная волна уже близко к насыщению — меряем все оставшиеся."""
-        if self._j0 is None:
-            self._j0 = int(np.searchsorted(self.hist_t, self.t_meas0))
-        j0, now = self._j0, self.hist_Ek[-1]
-        todo = [m for m in self.meas_cand if m not in self.meas
-                and (force or abs(now[m]) >= GROW * abs(self.hist_Ek[j0][m]))]
-        if not todo:
-            return
+    def measure_growth(self):
+        """γ из расчёта для каждой растущей волны: наклон прямой ln A(t) от 0.5/γ до конца стадии
+        роста (главная волна — 5 % поля насыщения). Все волны меряются разом, по одной записи."""
+        j0 = int(np.searchsorted(self.hist_t, self.t_meas0))
         t = np.array(self.hist_t[j0:])
         a = np.abs(np.array(self.hist_Ek[j0:]))
-        for m in todo:
+        for m in self.meas_cand:
             self.meas[m] = np.polyfit(t, np.log(a[:, m]), 1)[0]
         self.meas_modes = np.array([(self.k_modes[m], self.meas[m]) for m in sorted(self.meas)])
-        self.gamma_meas = self.meas.get(self.m0, self.gamma_meas)
+        self.gamma_meas = self.meas[self.m0]
 
     def run_to_saturation(self, extra=0.0, max_t=None):
         """Счёт без окна: до остановки роста (и ещё extra/γ после)."""
@@ -927,9 +916,8 @@ class BeamWindow:
             self.pt_gk.set_data(s.meas_modes[:, 0] / 100, s.meas_modes[:, 1] / 1e8)
         else:
             self.pt_gk.set_data([], [])
-        self.t_gk.set_text("" if len(s.meas) == len(s.meas_cand)
-                           else "каждая точка — своя волна (своя длина λ);\n"
-                                "точка появляется, когда эта волна выросла в 12 раз")
+        self.t_gk.set_text("" if s.meas else "зелёные точки появятся в конце стадии роста;\n"
+                                             "каждая точка — своя волна (своя длина λ)")
         # спектр
         A = s.spectrum()
         lo = s.A0 / 10
