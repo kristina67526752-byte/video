@@ -341,17 +341,21 @@ class BeamSim:
 #    Квазилинейная теория: пучок расплывается по скоростям в ровное «плато» от 0 до v_b;
 #    тогда он теряет 2/3 энергии, половина уходит в поле: W_поля = 1/3 энергии пучка.
 # =============================================================================
+def table_row(s):
+    """Строка таблицы из расчёта, досчитанного до остановки роста."""
+    E = s.sat["A"] if s.sat else float("nan")
+    WE = EPS0 * E * E / 4                              # энергия волны, Дж/м³ (среднее по x)
+    return dict(alpha=s.alpha, g_th=s.gamma0, g=s.gamma_meas, E=E, E_th=s.E_sat_theory,
+                share=WE / s.K0_beam, t=s.sat["t"] if s.sat else float("nan"),
+                loss=s.sat["loss"] if s.sat else float("nan"))
+
+
 def saturation_table(vb=1e7, alphas=ALPHAS, N=32768, progress=None):
     rows = []
     for i, a in enumerate(alphas):
         if progress:
             progress(i, len(alphas))
-        s = BeamSim(alpha=a, vb=vb, N=N).run_to_saturation()
-        E = s.sat["A"] if s.sat else float("nan")
-        WE = EPS0 * E * E / 4                          # энергия волны, Дж/м³ (среднее по x)
-        rows.append(dict(alpha=a, g_th=s.gamma0, g=s.gamma_meas, E=E, E_th=s.E_sat_theory,
-                         share=WE / s.K0_beam, t=s.sat["t"] if s.sat else float("nan"),
-                         loss=s.sat["loss"] if s.sat else float("nan")))
+        rows.append(table_row(BeamSim(alpha=a, vb=vb, N=N).run_to_saturation()))
     return rows
 
 
@@ -673,8 +677,9 @@ class _Blitter:
     """Быстрая перерисовка (blit): неподвижную часть окна запоминаем один раз,
     а в каждом кадре рисуем заново только то, что меняется (точки, линии, текст)."""
 
-    def __init__(self, fig, artists):
+    def __init__(self, fig, artists, regions=None):
         self.fig, self.artists, self.bg = fig, artists, None
+        self.regions = regions      # какие области окна обновлять на экране (оси); None — всё окно
         self.ok = USE_BLIT and getattr(fig.canvas, "supports_blit", False)
         if self.ok:
             for a in artists:
@@ -702,7 +707,11 @@ class _Blitter:
         c.restore_region(self.bg)
         for a in self.artists:
             self.fig.draw_artist(a)
-        c.blit(self.fig.bbox)
+        if self.regions:                      # на экран копируем только графики, а не всё окно
+            for r in self.regions:
+                c.blit(r.bbox.expanded(1.02, 1.04))
+        else:
+            c.blit(self.fig.bbox)
 
 
 class BeamWindow:
@@ -799,7 +808,8 @@ class BeamWindow:
             self.buttons.append(b)
         self.blit = _Blitter(fig, [self.im, self.ln_sep, self.ln_E, self.ln_ni, self.ln_gr, self.pt_sat, self.t_sat,
                                    self.pt_gk, self.t_gk, self.ln_sp, self.ln_sp0,
-                                   self.t_head, self.t_body, self.t_num])
+                                   self.t_head, self.t_body, self.t_num],
+                             regions=[self.ax_ph, self.ax_E, self.ax_Ei, self.ax_gr, self.ax_gk, self.ax_sp, box])
         self.E_lim = None
         self.running = False
         self.ions = False           # ионы: False — стоят (основной режим), True — подвижные H⁺ (каверны)
@@ -966,7 +976,7 @@ class BeamWindow:
     # ---------------------------------------------------------------- кнопки
     def table(self):
         self.running = False
-        TableWindow(self.s_v.val)
+        self.table_win = TableWindow(self.s_v.val)     # ссылку храним, иначе окно остановится
 
     def open_dust(self):
         self.running = False
@@ -979,10 +989,16 @@ def _wrap(text, n):
 
 
 class TableWindow:
-    """Вычислительный эксперимент: поле насыщения при разных n_b/n_p."""
+    """Вычислительный эксперимент: поле насыщения при разных n_b/n_p.
+    В окне расчёты идут по кусочкам (по таймеру), строки таблицы появляются по одной,
+    и окна программы при этом не зависают."""
 
-    def __init__(self, vb=1e7, rows=None, show=True):
-        plt = _style()
+    COLS = ["n_b/n_p", "γ теория,\n10⁸ 1/с", "γ расчёт,\n10⁸ 1/с", "E_нас расчёт,\nкВ/м",
+            "E_нас теория\nзахвата, кВ/м", "отличие", "доля энергии\nпучка в поле"]
+
+    def __init__(self, vb=1e7, rows=None, show=True, alphas=ALPHAS, N=32768):
+        plt = self.plt = _style()
+        self.vb, self.alphas, self.N = vb, list(alphas), N
         self.fig = fig = plt.figure(figsize=(12.5, 6.4))
         try:
             fig.canvas.manager.set_window_title("Таблица насыщения")
@@ -990,27 +1006,17 @@ class TableWindow:
             pass
         fig.text(0.015, 0.95, f"Вычислительный эксперимент: поле насыщения при разных n_b/n_p  "
                               f"(v_b = {vb / 1e6:g}·10⁶ м/с)", fontsize=13, weight="bold")
-        msg = fig.text(0.015, 0.90, "Считаю 6 расчётов, это займёт 20–40 секунд…", fontsize=10,
-                       color=COL["text2"])
-        if show:
-            plt.show(block=False)
-            plt.pause(0.05)
-        if rows is None:
-            def progress(i, n):
-                msg.set_text(f"Считаю расчёт {i + 1} из {n}…")
-                if show:
-                    plt.pause(0.01)
-            rows = saturation_table(vb, progress=progress)
-        msg.set_text("Каждая строка — отдельный расчёт частиц до момента, когда рост остановился.")
-        self.rows = rows
+        self.msg = fig.text(0.015, 0.90, "", fontsize=10, color=COL["text2"])
+        # теория известна сразу: γ и поле захвата для самой быстрой волны
+        self.theory = []
+        for a in self.alphas:
+            k0, g0, _ = fastest_wave(a, vb)
+            self.theory.append((g0, saturation_theory(g0, k0)))
         ax = fig.add_axes([0.015, 0.05, 0.60, 0.80])
         ax.axis("off")
-        cols = ["n_b/n_p", "γ теория,\n10⁸ 1/с", "γ расчёт,\n10⁸ 1/с", "E_нас расчёт,\nкВ/м",
-                "E_нас теория\nзахвата, кВ/м", "отличие", "доля энергии\nпучка в поле"]
-        cells = [[f"{r['alpha']:g}", f"{r['g_th'] / 1e8:.2f}", f"{r['g'] / 1e8:.2f}", f"{r['E'] / 1e3:.2f}",
-                  f"{r['E_th'] / 1e3:.2f}", f"{(r['E'] / r['E_th'] - 1) * 100:+.0f} %",
-                  f"{r['share'] * 100:.1f} %"] for r in rows]
-        tb = ax.table(cellText=cells, colLabels=cols, loc="upper center", cellLoc="center")
+        cells = [[f"{a:g}", f"{g / 1e8:.2f}", "…", "…", f"{E / 1e3:.2f}", "…", "…"]
+                 for a, (g, E) in zip(self.alphas, self.theory)]
+        self.tb = tb = ax.table(cellText=cells, colLabels=self.COLS, loc="upper center", cellLoc="center")
         tb.auto_set_font_size(False)
         tb.set_fontsize(10)
         tb.scale(1, 2.3)
@@ -1030,14 +1036,14 @@ class TableWindow:
             "долю энергии пучка в поле 1/3 = 33 %. У нас в момент насыщения меньше: холодный пучок "
             "останавливает захват в одну волну раньше, чем пучок успевает расплыться.", 95),
             transform=ax.transAxes, fontsize=9.5, va="top")
-        ax2 = fig.add_axes([0.70, 0.13, 0.28, 0.70])
-        a = np.array([r["alpha"] for r in rows])
-        E = np.array([r["E"] for r in rows])
-        Et = np.array([r["E_th"] for r in rows])
+        ax2 = self.ax2 = fig.add_axes([0.70, 0.13, 0.28, 0.70])
+        a = np.array(self.alphas)
         aa = np.geomspace(a.min() * 0.8, a.max() * 1.25, 50)
-        ax2.loglog(aa, Et[0] * (aa / a[0]) ** (2 / 3) / 1e3, "--", color=COL["theory"],
+        Et0 = self.theory[0][1]
+        ax2.loglog(aa, Et0 * (aa / a[0]) ** (2 / 3) / 1e3, "--", color=COL["theory"],
                    label="теория захвата: ∝ (n_b/n_p)^(2/3)")
-        ax2.loglog(a, E / 1e3, "o", color=COL["field"], ms=8, label="расчёт частиц")
+        self.pts, = ax2.loglog([], [], "o", color=COL["field"], ms=8, label="расчёт частиц")
+        ax2.set_ylim(Et0 / 1e3 * 0.5, self.theory[-1][1] / 1e3 * 1.6)
         from matplotlib.ticker import FuncFormatter
         for axis in (ax2.xaxis, ax2.yaxis):
             axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
@@ -1046,8 +1052,65 @@ class TableWindow:
         ax2.set_ylabel("поле насыщения, кВ/м")
         ax2.set_title("Поле насыщения", loc="left")
         ax2.legend(fontsize=9)
-        if show:
+        self.rows, self.sim = [], None
+        if rows is not None:                      # готовые строки (для проверок)
+            for r in rows:
+                self._add_row(r)
+            self._done()
+        elif not show:                            # без окна — считаем сразу
+            for r in saturation_table(vb, self.alphas, N):
+                self._add_row(r)
+            self._done()
+        else:                                     # в окне — по кусочкам по таймеру
+            self.msg.set_text(f"Считаю расчёт 1 из {len(self.alphas)}… Строки появляются по одной.")
+            self.timer = fig.canvas.new_timer(interval=30)
+            self.timer.add_callback(self._work)
+            self.timer.start()
+            try:
+                fig.show()
+            except Exception:
+                pass
             fig.canvas.draw_idle()
+
+    def _work(self):
+        """Один кусочек счёта (не дольше ~0.15 с), чтобы окна оставались живыми."""
+        import time
+        if not self.plt.fignum_exists(self.fig.number):
+            self.timer.stop()
+            return
+        i = len(self.rows)
+        if i >= len(self.alphas):
+            self.timer.stop()
+            return
+        if self.sim is None:
+            self.sim = BeamSim(alpha=self.alphas[i], vb=self.vb, N=self.N)
+        s, t0 = self.sim, time.perf_counter()
+        max_t = 40 / s.gamma0
+        while time.perf_counter() - t0 < 0.15:
+            s.step(10)
+            if s.sat is not None or s.t >= max_t:
+                self._add_row(table_row(s))
+                self.sim = None
+                if len(self.rows) < len(self.alphas):
+                    self.msg.set_text(f"Считаю расчёт {len(self.rows) + 1} из {len(self.alphas)}… "
+                                      "Строки появляются по одной.")
+                else:
+                    self._done()
+                    self.timer.stop()
+                self.fig.canvas.draw_idle()
+                break
+
+    def _add_row(self, r):
+        i = len(self.rows) + 1
+        self.rows.append(r)
+        vals = {2: f"{r['g'] / 1e8:.2f}", 3: f"{r['E'] / 1e3:.2f}",
+                5: f"{(r['E'] / r['E_th'] - 1) * 100:+.0f} %", 6: f"{r['share'] * 100:.1f} %"}
+        for j, v in vals.items():
+            self.tb[(i, j)].get_text().set_text(v)
+        self.pts.set_data([q["alpha"] for q in self.rows], [q["E"] / 1e3 for q in self.rows])
+
+    def _done(self):
+        self.msg.set_text("Каждая строка — отдельный расчёт частиц до момента, когда рост остановился.")
 
 
 class DustWindow:
@@ -1126,7 +1189,8 @@ class DustWindow:
         self.E_thr = dust_threshold()
         self.rnd = np.random.default_rng(3).random(65536)
         self.blit = _Blitter(fig, [self.sc, self.im_st, self.ln_gr, self.ln_gr_th, self.pt_gk, self.t_gk,
-                                   self.t_head, self.t_body, self.t_num])
+                                   self.t_head, self.t_body, self.t_num],
+                             regions=[self.ax_cl, self.ax_st, self.ax_gr, self.ax_gk, box])
         self.running = False
         self.reset()
         self.timer = fig.canvas.new_timer(interval=40)
