@@ -756,9 +756,9 @@ class BeamWindow:
         self.pt_sat, = self.ax_gr.plot([], [], "o", color=COL["text"], ms=7)
         self.t_sat = self.ax_gr.text(0, 0, "", fontsize=9, color=COL["text"])
         self.ax_gr.legend(loc="lower right", fontsize=8.3, framealpha=0.9)
-        self.ln_gk, = self.ax_gk.plot([], [], color=COL["theory"], lw=2, label="теория (уравнение из задания)")
+        self.ln_gk, = self.ax_gk.plot([], [], color=COL["theory"], lw=2, label="теория (из задания)")
         self.pt_gk, = self.ax_gk.plot([], [], "o", color=COL["field"], ms=7, label="расчёт частиц")
-        self.t_gk = self.ax_gk.text(0.98, 0.06, "", transform=self.ax_gk.transAxes, ha="right",
+        self.t_gk = self.ax_gk.text(0.02, 0.95, "", transform=self.ax_gk.transAxes, ha="left", va="top",
                                     fontsize=8.5, color=COL["text2"])
         self.ax_gk.legend(loc="upper right", fontsize=8.3, framealpha=0.9)
         self.ln_sp = self.ax_sp.vlines([], [], [], color=COL["field"], lw=3)
@@ -928,7 +928,8 @@ class BeamWindow:
         else:
             self.pt_gk.set_data([], [])
         self.t_gk.set_text("" if len(s.meas) == len(s.meas_cand)
-                           else "точка появляется, когда волна выросла в 12 раз")
+                           else "каждая точка — своя волна (своя длина λ);\n"
+                                "точка появляется, когда эта волна выросла в 12 раз")
         # спектр
         A = s.spectrum()
         lo = s.A0 / 10
