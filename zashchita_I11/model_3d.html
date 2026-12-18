@@ -529,7 +529,7 @@ window.addEventListener("resize", () => { setupAll(); img = null; drawAll(); });
 let last = 0;
 function loop(ts) {
   if ($("spin").checked && !cam.drag) cam.yaw = -0.35 + 0.45 * Math.sin(ts / 6000);
-  if (running && S.t * T_NS < 36) { const n = +$("speed").value; for (let i = 0; i < n; i++) step(S); drawAll(); }
+  if (running) { /* счёт идёт, пока не нажали «Пауза» */ const n = +$("speed").value; for (let i = 0; i < n; i++) step(S); drawAll(); }
   else { if (running) { running = false; $("play").textContent = "▶ Пуск"; } if ($("spin").checked && ts - last > 30) { draw3d($("ions").checked); last = ts; } }
   requestAnimationFrame(loop);
 }

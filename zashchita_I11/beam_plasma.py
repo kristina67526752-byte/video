@@ -204,7 +204,7 @@ class BeamSim:
         if ions:
             self.v[self.ion] += 0.5 * E_CHARGE / M_P * g[self.ion] * self.dt
         self.K0_beam = 0.5 * M_E * alpha * n_p * vb * vb            # энергия пучка, Дж/м³
-        self.hist_t, self.hist_Ek, self.hist_Kb, self.hist_dni = [], [], [], []
+        self.hist_t, self.hist_Ek, self.hist_A, self.hist_Kb, self.hist_dni = [], [], [], [], []
         self.record()
         # что измеряем
         self.stage = 0
@@ -259,6 +259,7 @@ class BeamSim:
     def record(self):
         self.hist_t.append(self.t)
         self.hist_Ek.append(2 * self.Ek[1:self.M + 1] / self.ng)   # амплитуды волн, В/м (комплексные)
+        self.hist_A.append(abs(self.hist_Ek[-1][self.m0]))         # размах главной волны, В/м
         self.hist_Kb.append(0.5 * M_E * self.alpha * self.n_p * np.mean(self.v[self.beam] ** 2))
         if self.ions:
             d = self.ion_density()
@@ -289,7 +290,7 @@ class BeamSim:
         if self.stage == 1 and self.meas_modes is None and A > 0.05 * self.E_sat_theory:
             self.measure_growth()
         if self.stage >= 1 and self.sat is None:
-            a = np.abs(np.array(self.hist_Ek)[:, self.m0])
+            a = np.array(self.hist_A)
             j = int(np.argmax(a))
             if a[-1] < 0.85 * a[j] and a[j] > 0.3 * self.E_sat_theory:
                 self.sat = dict(t=self.hist_t[j], A=a[j], j=j, loss=self.beam_loss())
@@ -517,7 +518,7 @@ class DustSim:
         if self.stage >= 1 and self.meas_modes is None:
             # γ меряем один раз: когда главная волна выросла до δn/n = 0.03 (рост ещё ровный),
             # а если волна не растёт (поле ниже порога) — через 0.6 с после затравки
-            t_end = self.t_seed + 0.6 if self.gamma0 <= 0 else 1.5
+            t_end = self.t_seed + 0.6 if self.gamma0 <= 0 else 4.0
             if (self.gamma0 > 0 and A > 0.03) or self.t > t_end:
                 self.measure_growth()
         if self.stage == 1 and A > 0.3:
@@ -874,9 +875,11 @@ class BeamWindow:
             return
         s = self.sim
         s.step(self.s_sp.val)
-        if s.t > self.T_view:
-            self.running = False
-        if self.update():
+        longer = s.t > self.T_view
+        if longer:                               # ось времени кончилась — растягиваем в 1.5 раза
+            self.T_view *= 1.5
+            self.ax_gr.set_xlim(0, self.T_view * 1e9)
+        if self.update() or longer:
             self.blit.full()
         else:
             self.blit.frame()
@@ -922,7 +925,10 @@ class BeamWindow:
             self.ln_ni.set_data(self.xg, d)
         # рост
         t = np.array(s.hist_t)
-        a = np.abs(np.array(s.hist_Ek)[:, s.m0])
+        a = np.array(s.hist_A)
+        if len(t) > 4000:                        # для рисования хватит 4000 точек
+            j = len(t) // 4000 + 1
+            t, a = t[::j], a[::j]
         self.ln_gr.set_data(t * 1e9, a)
         if s.sat:
             self.pt_sat.set_data([s.sat["t"] * 1e9], [s.sat["A"]])
@@ -1141,8 +1147,9 @@ class DustWindow:
         self.ax_cl.set_xlim(0, X)
         self.ax_cl.set_ylim(0, 1)
         self.T_view = 1.6
-        self.NT = 320
+        self.NT = 320                             # столбиков на «камере» (снимок каждые 5 мс)
         self.st = np.ones((s.ng // 2, self.NT))
+        self._col = 0
         self.im_st.set_extent([0, self.T_view, 0, X])
         self.ax_gr.set_xlim(0, self.T_view)
         self.ax_gr.set_ylim(3e-4 if s.gamma0 > 0 else 1e-6, 3)
@@ -1152,7 +1159,7 @@ class DustWindow:
         g = dust_omega(kk, s.d).imag
         self.ln_gk.set_data(kk / 1e3, g)
         self.ax_gk.set_xlim(0, kk[-1] / 1e3)
-        self.ax_gk.set_ylim(min(g.min(), -5) * 1.1, max(g.max(), 5) * 1.9)     # сверху место для легенды
+        self.ax_gk.set_ylim(min(g.min(), -5) * 1.1, max(g.max(), 5) * 2.3)     # сверху место для легенды
         self.pt_gk.set_data([], [])
         self.update()
         self.blit.full()
@@ -1165,10 +1172,21 @@ class DustWindow:
             return
         s = self.sim
         s.step(30)
-        if s.t >= self.T_view:
-            self.running = False
+        longer = s.t >= self.T_view
+        if longer:                               # время кончилось — растягиваем ось в 1.5 раза,
+            self.T_view *= 1.5                   # уже нарисованную «камеру» сжимаем
+            old = self.st
+            self.st = np.ones_like(old)
+            j = np.arange(int(self.NT / 1.5))
+            self.st[:, j] = old[:, np.minimum((j * 1.5).astype(int), self.NT - 1)]
+            self._col = int(self._col / 1.5)
+            self.im_st.set_extent([0, self.T_view, 0, s.L * 1e3])
+            self.ax_gr.set_xlim(0, self.T_view)
         self.update()
-        self.blit.frame()
+        if longer:
+            self.blit.full()
+        else:
+            self.blit.frame()
 
     def update(self):
         s = self.sim
@@ -1177,11 +1195,14 @@ class DustWindow:
         self.sc.set_offsets(np.c_[s.x[idx] * 1e3, 0.05 + 0.9 * self.rnd[:n]])
         col = min(int(s.t / self.T_view * self.NT), self.NT - 1)
         prof = s.density()
-        self.st[:, getattr(self, "_col", 0):col + 1] = prof.reshape(-1, 2).mean(axis=1)[:, None]
+        self.st[:, self._col:col + 1] = prof.reshape(-1, 2).mean(axis=1)[:, None]
         self._col = col + 1
         self.im_st.set_data(self.st)
         t = np.array(s.hist_t)
-        a = np.array(s.hist_a)[:, s.m0]
+        a = np.array([h[s.m0] for h in s.hist_a])
+        if len(t) > 4000:
+            j = len(t) // 4000 + 1
+            t, a = t[::j], a[::j]
         self.ln_gr.set_data(t, a)
         if s.stage >= 1 and self.th_anchor is None:
             self.th_anchor = (s.t, s.amplitude())
